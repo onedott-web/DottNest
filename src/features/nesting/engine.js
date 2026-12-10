@@ -1,0 +1,459 @@
+import {
+  mirrorPolygonX,
+  offsetPolygon,
+  polygonArea,
+  polygonBounds,
+  rotatePolygon,
+  translatePolygon,
+} from "../core/polygon.js";
+import { rotationsForPolicy } from "../contracts.js";
+import { compactPlacement, generateCandidates, isValidPlacementAt } from "./nfp.js";
+import { validatePlacements } from "./validate.js";
+
+function createRng(seed = 42) {
+  let state = (seed >>> 0) || 1;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function getEffectiveGap(sheet, settings) {
+  const gap = settings.gapMm ?? sheet.gapMm ?? 2;
+  const kerf = settings.clearanceMode === "conservative" ? (settings.kerfMm ?? 0) : 0;
+  return gap + kerf;
+}
+
+function buildVariants(part, allowedRotations, allowMirror, effectiveGap) {
+  const variants = [];
+  const mirrors = allowMirror ? [false, true] : [false];
+  for (const mirrored of mirrors) {
+    const baseOuter = mirrored ? mirrorPolygonX(part.points) : part.points;
+    const baseHoles = (part.holes || []).map((h) => (mirrored ? mirrorPolygonX(h) : h));
+    for (const deg of allowedRotations) {
+      const rotated = rotatePolygon(baseOuter, deg);
+      const b = polygonBounds(rotated);
+      const localPoly = translatePolygon(rotated, -b.minX, -b.minY);
+      const localBounds = { minX: 0, minY: 0, maxX: b.maxX - b.minX, maxY: b.maxY - b.minY };
+      const localHoles = baseHoles.map((h) => translatePolygon(rotatePolygon(h, deg), -b.minX, -b.minY));
+      variants.push({
+        rotationDeg: deg,
+        mirrored,
+        localPoly,
+        localBounds,
+        localHoles,
+        width: localBounds.maxX,
+        height: localBounds.maxY,
+        offsetX: -b.minX,
+        offsetY: -b.minY,
+        expandedLocal: offsetPolygon(localPoly, effectiveGap + 0.02),
+      });
+    }
+  }
+  return variants;
+}
+
+function scoreLayout(placements, unplaced, sheetCount, objective) {
+  const unplacedCount = unplaced.length;
+  let maxExtent = 0;
+  let totalAreaExtent = 0;
+  const sheetBounds = new Map();
+  for (const p of placements) {
+    const sb = sheetBounds.get(p.sheetIndex) || { maxX: 0, maxY: 0 };
+    if (p.bounds.maxX > sb.maxX) sb.maxX = p.bounds.maxX;
+    if (p.bounds.maxY > sb.maxY) sb.maxY = p.bounds.maxY;
+    sheetBounds.set(p.sheetIndex, sb);
+  }
+  for (const sb of sheetBounds.values()) {
+    maxExtent += objective === "strip" ? sb.maxX : sb.maxX + sb.maxY;
+    totalAreaExtent += sb.maxX * sb.maxY;
+  }
+  return {
+    unplacedCount,
+    sheetCount,
+    maxExtent,
+    totalAreaExtent,
+  };
+}
+
+function isBetterScore(a, b) {
+  if (!b) return true;
+  if (a.unplacedCount !== b.unplacedCount) return a.unplacedCount < b.unplacedCount;
+  if (a.sheetCount !== b.sheetCount) return a.sheetCount < b.sheetCount;
+  if (Math.abs(a.maxExtent - b.maxExtent) > 1e-4) return a.maxExtent < b.maxExtent;
+  return a.totalAreaExtent < b.totalAreaExtent - 1e-4;
+}
+
+function evaluateOrder({
+  orderedInstances,
+  variantsByPartId,
+  sheet,
+  effectiveGap,
+  maxSheets,
+  holePacking,
+  objective,
+  lockedInstances = {},
+  rotationBias = null,
+}) {
+  const keepOuts = (sheet.keepOuts || []).map((ko) => ({ ...ko, bounds: polygonBounds(ko.points) }));
+  const sheetsPlaced = Array.from({ length: maxSheets }, () => []);
+  const placements = [];
+  const unplaced = [];
+  let checks = 0;
+
+  // 1. Place locked instances first
+  const remaining = [];
+  for (const inst of orderedInstances) {
+    const lock = lockedInstances[inst.instanceId];
+    if (!lock) {
+      remaining.push(inst);
+      continue;
+    }
+    const sIdx = Math.max(0, Math.min(maxSheets - 1, lock.sheetIndex ?? 0));
+    const variants = variantsByPartId.get(inst.id);
+    const variant =
+      variants.find((v) => v.rotationDeg === lock.rotationDeg && v.mirrored === Boolean(lock.mirrored)) ||
+      variants[0];
+    const poly = translatePolygon(variant.localPoly, lock.xMm, lock.yMm);
+    const holes = variant.localHoles.map((h) => translatePolygon(h, lock.xMm, lock.yMm));
+    const bounds = polygonBounds(poly);
+    const item = {
+      partId: inst.id,
+      instanceId: inst.instanceId,
+      sheetIndex: sIdx,
+      xMm: lock.xMm,
+      yMm: lock.yMm,
+      rotationDeg: lock.rotationDeg ?? variant.rotationDeg,
+      mirrored: Boolean(lock.mirrored),
+      locked: true,
+      polygon: poly,
+      holes,
+      bounds,
+      expandedPolygon: translatePolygon(variant.expandedLocal, lock.xMm, lock.yMm),
+      areaMm2: inst.areaMm2 ?? polygonArea(poly),
+      holeHostedBy: null,
+    };
+    sheetsPlaced[sIdx].push(item);
+    placements.push(item);
+  }
+
+  // 2. Place remaining instances using NFP/IFP candidates + compaction
+  let highestSheetUsed = placements.reduce((m, p) => Math.max(m, p.sheetIndex), -1);
+
+  for (let idx = 0; idx < remaining.length; idx += 1) {
+    const inst = remaining[idx];
+    const variants = variantsByPartId.get(inst.id);
+    const preferredRotIdx = rotationBias ? rotationBias[idx] % variants.length : 0;
+    const orderedVariants = [
+      variants[preferredRotIdx],
+      ...variants.filter((_, vi) => vi !== preferredRotIdx),
+    ];
+
+    let chosen = null;
+
+    // Try existing sheets first, then open a new sheet up to maxSheets
+    const trySheetLimit = Math.min(maxSheets, Math.max(1, highestSheetUsed + 2));
+    for (let sIdx = 0; sIdx < trySheetLimit; sIdx += 1) {
+      const placedOnSheet = sheetsPlaced[sIdx];
+      let bestOnSheet = null;
+
+      for (const variant of orderedVariants) {
+        const candidates = generateCandidates({
+          localPoly: variant.localPoly,
+          localBounds: variant.localBounds,
+          placedOnSheet,
+          sheet,
+          effectiveGap,
+          holePacking,
+          keepOuts,
+        });
+
+        // Sort candidates by objective (compact: min x+y, strip: min x then y)
+        candidates.sort((a, b) =>
+          objective === "strip"
+            ? a.x !== b.x
+              ? a.x - b.x
+              : a.y - b.y
+            : a.x + a.y !== b.x + b.y
+              ? a.x + a.y - (b.x + b.y)
+              : a.x - b.x,
+        );
+
+        for (const cand of candidates) {
+          checks += 1;
+          const check = isValidPlacementAt({
+            localPoly: variant.localPoly,
+            x: cand.x,
+            y: cand.y,
+            placedOnSheet,
+            sheet,
+            effectiveGap,
+            holePacking,
+            keepOuts,
+          });
+          if (!check.valid) continue;
+
+          const compacted = compactPlacement({
+            localPoly: variant.localPoly,
+            startX: cand.x,
+            startY: cand.y,
+            placedOnSheet,
+            sheet,
+            effectiveGap,
+            holePacking,
+            keepOuts,
+          });
+
+          const candScore =
+            objective === "strip"
+              ? compacted.x + variant.width + compacted.y * 0.001
+              : compacted.x + variant.width + (compacted.y + variant.height);
+
+          if (!bestOnSheet || candScore < bestOnSheet.score) {
+            bestOnSheet = {
+              score: candScore,
+              variant,
+              x: compacted.x,
+              y: compacted.y,
+              holeHostedBy: check.holeHostedBy,
+            };
+          }
+          break; // First valid compacted candidate in sorted order for this orientation
+        }
+      }
+
+      if (bestOnSheet) {
+        const { variant, x, y, holeHostedBy } = bestOnSheet;
+        const poly = translatePolygon(variant.localPoly, x, y);
+        const holes = variant.localHoles.map((h) => translatePolygon(h, x, y));
+        const bounds = polygonBounds(poly);
+        chosen = {
+          partId: inst.id,
+          instanceId: inst.instanceId,
+          sheetIndex: sIdx,
+          xMm: x,
+          yMm: y,
+          rotationDeg: variant.rotationDeg,
+          mirrored: variant.mirrored,
+          locked: false,
+          polygon: poly,
+          holes,
+          bounds,
+          expandedPolygon: translatePolygon(variant.expandedLocal, x, y),
+          areaMm2: inst.areaMm2 ?? polygonArea(poly),
+          holeHostedBy,
+        };
+        sheetsPlaced[sIdx].push(chosen);
+        placements.push(chosen);
+        if (sIdx > highestSheetUsed) highestSheetUsed = sIdx;
+        break;
+      }
+    }
+
+    if (!chosen) {
+      unplaced.push({
+        instanceId: inst.instanceId,
+        partId: inst.id,
+        name: inst.name,
+        reason: "No collision-free placement found within sheet bounds, margins, keep-outs, and sheet limit.",
+      });
+    }
+  }
+
+  const usedSheets = Math.max(placements.length ? 1 : 0, highestSheetUsed + 1);
+  const score = scoreLayout(placements, unplaced, usedSheets, objective);
+  return { placements, unplaced, usedSheets, score, checks };
+}
+
+function orderCrossover(parentA, parentB, rng) {
+  const n = parentA.length;
+  if (n <= 2) return [...parentA];
+  const i = Math.floor(rng() * n);
+  const j = Math.floor(rng() * n);
+  const start = Math.min(i, j);
+  const end = Math.max(i, j);
+  const child = new Array(n).fill(-1);
+  const used = new Set();
+  for (let k = start; k <= end; k += 1) {
+    child[k] = parentA[k];
+    used.add(parentA[k]);
+  }
+  let bIdx = 0;
+  for (let k = 0; k < n; k += 1) {
+    if (child[k] !== -1) continue;
+    while (used.has(parentB[bIdx])) bIdx += 1;
+    child[k] = parentB[bIdx];
+    used.add(parentB[bIdx]);
+  }
+  return child;
+}
+
+export function runNestingSearch(parts, sheet, settings = {}, callbacks = {}) {
+  const { onProgress, onBest, shouldStop } = callbacks;
+  const startTime = Date.now();
+  const gap = settings.gapMm ?? sheet.gapMm ?? 2;
+  const kerf = settings.kerfMm ?? 0;
+  const effectiveGap = getEffectiveGap(sheet, settings);
+  const maxSheets = settings.maxSheets ?? sheet.countLimit ?? 10;
+  const holePacking = Boolean(settings.holePacking);
+  const objective = settings.objective || "compact";
+  const seed = settings.seed ?? 42;
+  const budgetMs =
+    settings.budgetMs ??
+    (settings.budgetMode === "thorough" ? 120_000 : settings.budgetMode === "balanced" ? 30_000 : 5_000);
+  const maxTrials = settings.maxTrials ?? (settings.budgetMode === "thorough" ? 48 : settings.budgetMode === "balanced" ? 24 : 8);
+
+  if (
+    ![sheet.widthMm, sheet.heightMm, sheet.marginMm ?? 0, gap, kerf].every(Number.isFinite) ||
+    sheet.widthMm <= 0 ||
+    sheet.heightMm <= 0 ||
+    (sheet.marginMm ?? 0) < 0 ||
+    gap < 0 ||
+    kerf < 0
+  ) {
+    throw new RangeError("Sheet dimensions, margin, gap and kerf must be finite and valid.");
+  }
+
+  const normalizedSheet = { ...sheet, marginMm: sheet.marginMm ?? 0, keepOuts: sheet.keepOuts || [] };
+  const includedParts = parts.filter((part) => part.included !== false && part.points?.length >= 3);
+
+  const queue = includedParts.flatMap((part) =>
+    Array.from({ length: Math.max(1, part.quantity || 1) }, (_, copy) => ({
+      ...part,
+      instanceId: `${part.id}:${copy + 1}`,
+    })),
+  );
+
+  const globalRotations = settings.rotations || rotationsForPolicy(settings.rotationPolicy, settings.grainDirection);
+  const variantsByPartId = new Map();
+  for (const part of includedParts) {
+    const partRotations = part.rotationPolicy
+      ? rotationsForPolicy(part.rotationPolicy, settings.grainDirection)
+      : globalRotations;
+    const allowMirror = Boolean(settings.allowMirror || part.allowMirror);
+    variantsByPartId.set(part.id, buildVariants(part, partRotations, allowMirror, effectiveGap));
+  }
+
+  const rng = createRng(seed);
+  const n = queue.length;
+
+  // Baseline orderings (indices into `queue`)
+  const indices = Array.from({ length: n }, (_, i) => i);
+  const byArea = [...indices].sort((a, b) => (queue[b].areaMm2 || polygonArea(queue[b].points)) - (queue[a].areaMm2 || polygonArea(queue[a].points)));
+  const byMaxDim = [...indices].sort((a, b) => Math.max(queue[b].widthMm || 0, queue[b].heightMm || 0) - Math.max(queue[a].widthMm || 0, queue[a].heightMm || 0));
+  const byBboxArea = [...indices].sort((a, b) => (queue[b].widthMm || 0) * (queue[b].heightMm || 0) - (queue[a].widthMm || 0) * (queue[a].heightMm || 0));
+
+  const baselineOrders = [byArea, byMaxDim, byBboxArea];
+  let best = null;
+  let totalChecks = 0;
+  let evaluations = 0;
+  const population = [];
+
+  const evaluateChromosome = (order, rotBias) => {
+    const orderedInstances = order.map((idx) => queue[idx]);
+    const res = evaluateOrder({
+      orderedInstances,
+      variantsByPartId,
+      sheet: normalizedSheet,
+      effectiveGap,
+      maxSheets,
+      holePacking,
+      objective,
+      lockedInstances: settings.lockedInstances || {},
+      rotationBias: rotBias,
+    });
+    evaluations += 1;
+    totalChecks += res.checks;
+    if (isBetterScore(res.score, best?.score)) {
+      best = res;
+      if (onBest) onBest(res);
+    }
+    if (onProgress) {
+      onProgress({
+        elapsedMs: Date.now() - startTime,
+        evaluations,
+        placedCount: best?.placements.length || 0,
+        unplacedCount: best?.unplaced.length || 0,
+        sheetCount: best?.usedSheets || 0,
+        score: best?.score,
+      });
+    }
+    return { order, rotBias, score: res.score };
+  };
+
+  for (const order of baselineOrders) {
+    if (shouldStop?.()) break;
+    const rotBias = new Array(n).fill(0);
+    population.push(evaluateChromosome(order, rotBias));
+    if (Date.now() - startTime > budgetMs && evaluations >= 1) break;
+  }
+
+  const gaPopulation = Math.max(4, Math.min(40, settings.gaPopulation ?? 10));
+  const gaMutationProb = Math.max(0, Math.min(1, (settings.gaMutationRate ?? 60) / 100));
+
+  // Genetic / Evolutionary search over remaining budget
+  while (evaluations < maxTrials && !shouldStop?.() && Date.now() - startTime < budgetMs && n > 1) {
+    population.sort((a, b) => (isBetterScore(a.score, b.score) ? -1 : 1));
+    const eliteCount = Math.min(3, population.length);
+    const p1 = population[Math.floor(rng() * eliteCount)];
+    const p2 = population[Math.floor(rng() * population.length)];
+    const childOrder = orderCrossover(p1.order, p2.order, rng);
+    const childRot = p1.rotBias.map((r, i) => (rng() < 0.2 ? Math.floor(rng() * 8) : rng() < 0.5 ? r : p2.rotBias[i]));
+
+    // Swap mutation
+    if (rng() < gaMutationProb) {
+      const a = Math.floor(rng() * n);
+      const b = Math.floor(rng() * n);
+      [childOrder[a], childOrder[b]] = [childOrder[b], childOrder[a]];
+    }
+
+    const child = evaluateChromosome(childOrder, childRot);
+    population.push(child);
+    if (population.length > gaPopulation) {
+      population.sort((a, b) => (isBetterScore(a.score, b.score) ? -1 : 1));
+      population.length = gaPopulation;
+    }
+  }
+
+  const finalPlacements = best?.placements || [];
+  const finalUnplaced = best?.unplaced || [];
+
+  const validation = validatePlacements(finalPlacements, normalizedSheet, gap, {
+    expectedIds: queue.map((part) => part.instanceId),
+    unplaced: finalUnplaced,
+    kerfMm: kerf,
+    clearanceMode: settings.clearanceMode || "gap",
+    holePacking,
+    lockedInstances: settings.lockedInstances || {},
+  });
+
+  return {
+    placements: finalPlacements,
+    unplaced: finalUnplaced,
+    usedSheets: best?.usedSheets || 0,
+    checks: totalChecks,
+    evaluations,
+    elapsedMs: Date.now() - startTime,
+    seed,
+    search: {
+      kind: "true-shape-nfp-genetic",
+      rotationsDeg: globalRotations,
+      effectiveGapMm: effectiveGap,
+      optimal: false,
+    },
+    validation,
+  };
+}
+
+/**
+ * Synchronous entry point (preserving Phase 1/2 API compatibility).
+ */
+export function nestPolygons(parts, sheet, settings = {}) {
+  return runNestingSearch(parts, sheet, {
+    ...settings,
+    maxTrials: settings.maxTrials ?? 4,
+    budgetMs: settings.budgetMs ?? 2_000,
+  });
+}

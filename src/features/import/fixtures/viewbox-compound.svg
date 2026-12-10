@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">
+  <rect id="Panel A" x="5" y="5" width="20" height="15" />
+  <path id="Panel B" fill-rule="evenodd"
+    d="M 40 5 H 65 V 30 H 40 Z M 47 12 V 23 H 58 V 12 Z" />
+</svg>

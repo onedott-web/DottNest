@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+export default function NotFound(){return <main className="not-found"><Link href="/" className="brand"><span className="brand-mark"><i/><i/><i/><i/></span><span>Dott<span className="brand-light">Nest</span></span></Link><span className="eyebrow">ERROR · 404</span><h1>This page isn’t<br/><em>on the sheet.</em></h1><p>The address may have moved, or it may not exist.</p><div><Link className="button button-primary" href="/">Go home <ArrowRight size={16}/></Link><Link className="button button-secondary" href="/workspace">Open workspace</Link></div></main>}
