@@ -11,6 +11,7 @@ import {
   Grid2X2,
   HardDrive,
   HelpCircle,
+  Loader2,
   Lock,
   Redo2,
   RotateCcw,
@@ -51,6 +52,7 @@ import {
   buildJsonReport,
   computeSheetMetrics,
 } from "../../features/export/metrics.js";
+import { MM_PER_INCH } from "../../features/core/units.js";
 import {
   exportSheetToDxf,
   exportSheetToPdf,
@@ -445,6 +447,22 @@ export default function Workspace() {
   }, []);
 
   const includedParts = useMemo(() => project.parts.filter((part) => part.included), [project.parts]);
+  const displayUnit = project.settings?.displayUnit === "in" ? "in" : "mm";
+  const unitFactor = displayUnit === "in" ? MM_PER_INCH : 1;
+  const toDisplay = useCallback(
+    (mmVal, decimals = displayUnit === "in" ? 3 : 2) => {
+      if (!Number.isFinite(mmVal)) return 0;
+      return Number((mmVal / unitFactor).toFixed(decimals));
+    },
+    [displayUnit, unitFactor],
+  );
+  const fromDisplay = useCallback(
+    (displayVal) => {
+      const n = Number(displayVal);
+      return Number.isFinite(n) ? n * unitFactor : 0;
+    },
+    [unitFactor],
+  );
   const partColorMap = useMemo(() => {
     const map = new Map();
     project.parts.forEach((part, idx) => map.set(part.id, getPartColor(idx)));
@@ -636,8 +654,10 @@ export default function Workspace() {
     const inputRevision = project.revision;
     const settingsHash = computeSettingsHash(project.sheet, project.settings || {});
     preNestSnapshotRef.current = { project, result };
+    const budgetMode = project.settings?.budgetMode || "fast";
+    const maxTrials = budgetMode === "thorough" ? 48 : budgetMode === "balanced" ? 24 : 8;
     setBusy(true);
-    setNestingJob({ jobId, elapsedMs: 0, evaluations: 0, placedCount: 0 });
+    setNestingJob({ jobId, elapsedMs: 0, evaluations: 0, placedCount: 0, maxTrials });
     showMessage("");
 
     const finishWithResult = (next) => {
@@ -672,12 +692,13 @@ export default function Workspace() {
         const data = event.data;
         if (!data || data.jobId !== jobId) return;
         if (data.type === "progress") {
-          setNestingJob({
+          setNestingJob((prev) => ({
             jobId,
+            maxTrials: prev?.maxTrials || maxTrials,
             elapsedMs: data.elapsedMs,
             evaluations: data.evaluations,
             placedCount: data.placedCount,
-          });
+          }));
         } else if (data.type === "best") {
           setResult((prev) => ({
             ...(prev || {}),
@@ -744,9 +765,18 @@ export default function Workspace() {
   };
 
   const cancelNesting = () => {
-    if (workerRef.current && nestingJob) {
-      workerRef.current.postMessage({ type: "cancelRestore", jobId: nestingJob.jobId });
+    if (workerRef.current) {
+      workerRef.current.terminate();
+      workerRef.current = null;
     }
+    if (preNestSnapshotRef.current) {
+      setProject(preNestSnapshotRef.current.project);
+      setResult(preNestSnapshotRef.current.result);
+      preNestSnapshotRef.current = null;
+    }
+    setBusy(false);
+    setNestingJob(null);
+    showMessage("Nesting cancelled; previous layout restored.", "info");
   };
 
   const handleMovePlacement = useCallback(
@@ -1347,10 +1377,10 @@ export default function Workspace() {
                     <input
                       type="number"
                       min="0"
-                      step="0.5"
-                      value={project.sheet.gapMm}
+                      step={displayUnit === "in" ? "0.02" : "0.5"}
+                      value={toDisplay(project.sheet.gapMm)}
                       onChange={(e) => {
-                        const val = Math.max(0, Number(e.target.value) || 0);
+                        const val = Math.max(0, fromDisplay(e.target.value));
                         commitProject((cur) => ({
                           ...cur,
                           sheet: { ...cur.sheet, gapMm: val },
@@ -1359,7 +1389,7 @@ export default function Workspace() {
                         setResult(null);
                       }}
                     />
-                    <span>mm</span>
+                    <span>{displayUnit}</span>
                   </div>
                 </div>
               </div>
@@ -1370,19 +1400,19 @@ export default function Workspace() {
                   <div className="phase2-settings-input-line">
                     <input
                       type="number"
-                      min="0.01"
-                      max="2"
-                      step="0.01"
-                      value={project.settings?.toleranceMm ?? 0.05}
+                      min={displayUnit === "in" ? "0.001" : "0.01"}
+                      max={displayUnit === "in" ? "0.1" : "2"}
+                      step={displayUnit === "in" ? "0.001" : "0.01"}
+                      value={toDisplay(project.settings?.toleranceMm ?? 0.05, displayUnit === "in" ? 4 : 2)}
                       onChange={(e) => {
-                        const val = Math.max(0.01, Math.min(2, Number(e.target.value) || 0.05));
+                        const val = Math.max(0.01, Math.min(2, fromDisplay(e.target.value) || 0.05));
                         commitProject((cur) => ({
                           ...cur,
                           settings: { ...cur.settings, toleranceMm: val },
                         }));
                       }}
                     />
-                    <span>mm</span>
+                    <span>{displayUnit}</span>
                   </div>
                   <p className="phase2-settings-hint">Applies to newly imported curve flattening; exact curves are preserved for export.</p>
                 </div>
@@ -1463,17 +1493,18 @@ export default function Workspace() {
                   <div className="phase2-settings-input-line">
                     <input
                       type="number"
-                      min="10"
-                      value={project.sheet.widthMm}
+                      min={displayUnit === "in" ? "0.5" : "10"}
+                      step={displayUnit === "in" ? "0.1" : "1"}
+                      value={toDisplay(project.sheet.widthMm)}
                       onChange={(e) => {
                         commitProject((cur) => ({
                           ...cur,
-                          sheet: { ...cur.sheet, widthMm: Math.max(10, Number(e.target.value) || 10) },
+                          sheet: { ...cur.sheet, widthMm: Math.max(10, fromDisplay(e.target.value) || 10) },
                         }));
                         setResult(null);
                       }}
                     />
-                    <span>mm</span>
+                    <span>{displayUnit}</span>
                   </div>
                 </div>
               </div>
@@ -1484,17 +1515,18 @@ export default function Workspace() {
                   <div className="phase2-settings-input-line">
                     <input
                       type="number"
-                      min="10"
-                      value={project.sheet.heightMm}
+                      min={displayUnit === "in" ? "0.5" : "10"}
+                      step={displayUnit === "in" ? "0.1" : "1"}
+                      value={toDisplay(project.sheet.heightMm)}
                       onChange={(e) => {
                         commitProject((cur) => ({
                           ...cur,
-                          sheet: { ...cur.sheet, heightMm: Math.max(10, Number(e.target.value) || 10) },
+                          sheet: { ...cur.sheet, heightMm: Math.max(10, fromDisplay(e.target.value) || 10) },
                         }));
                         setResult(null);
                       }}
                     />
-                    <span>mm</span>
+                    <span>{displayUnit}</span>
                   </div>
                 </div>
               </div>
@@ -1506,17 +1538,17 @@ export default function Workspace() {
                     <input
                       type="number"
                       min="0"
-                      step="0.5"
-                      value={project.sheet.marginMm}
+                      step={displayUnit === "in" ? "0.02" : "0.5"}
+                      value={toDisplay(project.sheet.marginMm)}
                       onChange={(e) => {
                         commitProject((cur) => ({
                           ...cur,
-                          sheet: { ...cur.sheet, marginMm: Math.max(0, Number(e.target.value) || 0) },
+                          sheet: { ...cur.sheet, marginMm: Math.max(0, fromDisplay(e.target.value)) },
                         }));
                         setResult(null);
                       }}
                     />
-                    <span>mm</span>
+                    <span>{displayUnit}</span>
                   </div>
                 </div>
               </div>
@@ -1583,18 +1615,18 @@ export default function Workspace() {
                   <div className="phase2-settings-input-line">
                     <input
                       type="number"
-                      min="0.01"
-                      max="2"
-                      step="0.01"
-                      value={project.settings?.stitchToleranceMm ?? 0.05}
+                      min={displayUnit === "in" ? "0.001" : "0.01"}
+                      max={displayUnit === "in" ? "0.1" : "2"}
+                      step={displayUnit === "in" ? "0.001" : "0.01"}
+                      value={toDisplay(project.settings?.stitchToleranceMm ?? 0.05, displayUnit === "in" ? 4 : 2)}
                       onChange={(e) =>
                         commitProject((cur) => ({
                           ...cur,
-                          settings: { ...cur.settings, stitchToleranceMm: Math.max(0.01, Number(e.target.value) || 0.05) },
+                          settings: { ...cur.settings, stitchToleranceMm: Math.max(0.01, fromDisplay(e.target.value) || 0.05) },
                         }))
                       }
                     />
-                    <span>mm</span>
+                    <span>{displayUnit}</span>
                   </div>
                 </div>
               </div>
@@ -1630,10 +1662,10 @@ export default function Workspace() {
                     <input
                       type="number"
                       min="0"
-                      step="0.05"
-                      value={project.settings?.kerfMm ?? 0}
+                      step={displayUnit === "in" ? "0.002" : "0.05"}
+                      value={toDisplay(project.settings?.kerfMm ?? 0, displayUnit === "in" ? 4 : 2)}
                       onChange={(e) => {
-                        const kerfMm = Math.max(0, Number(e.target.value) || 0);
+                        const kerfMm = Math.max(0, fromDisplay(e.target.value));
                         commitProject((cur) => ({
                           ...cur,
                           settings: {
@@ -1645,7 +1677,7 @@ export default function Workspace() {
                         setResult(null);
                       }}
                     />
-                    <span>mm</span>
+                    <span>{displayUnit}</span>
                   </div>
                   <p className="phase2-settings-hint">Adds conservative clearance during nesting without modifying original export outlines.</p>
                 </div>
@@ -1853,7 +1885,7 @@ export default function Workspace() {
                 <span className="phase2-part-detail">
                   <strong>{part.name}</strong>
                   <small>
-                    {part.widthMm.toFixed(2)} × {part.heightMm.toFixed(2)} mm
+                    {toDisplay(part.widthMm, 2)} × {toDisplay(part.heightMm, 2)} {displayUnit}
                     {part.holes?.length ? ` · ${part.holes.length} hole${part.holes.length > 1 ? "s" : ""}` : ""}
                   </small>
                 </span>
@@ -1920,7 +1952,7 @@ export default function Workspace() {
               <strong>
                 Sheet {String(activeSheetIndex + 1).padStart(2, "0")}{" "}
                 <small>
-                  {project.sheet.widthMm} × {project.sheet.heightMm} mm
+                  {toDisplay(project.sheet.widthMm, 2)} × {toDisplay(project.sheet.heightMm, 2)} {displayUnit}
                 </small>
               </strong>
             </div>
@@ -1987,11 +2019,40 @@ export default function Workspace() {
               stagePanRef.current = null;
             }}
           >
-            {selectedPlacement && (
+            {nestingJob && (
+              <div className="phase2-nesting-banner" role="status" aria-live="polite">
+                <span className="phase2-nesting-banner-icon">
+                  <Loader2 size={16} className="phase2-spin" />
+                </span>
+                <div className="phase2-nesting-banner-body">
+                  <div className="phase2-nesting-banner-top">
+                    <span>Nesting shapes…</span>
+                    <small>
+                      {nestingJob.placedCount}/{includedCount} placed · trial {nestingJob.evaluations}/{nestingJob.maxTrials || 8} · {(nestingJob.elapsedMs / 1000).toFixed(1)}s
+                    </small>
+                  </div>
+                  <div className="phase2-progress-bar">
+                    <div
+                      className="phase2-progress-fill"
+                      style={{
+                        width: `${Math.min(100, Math.max(6, Math.round((nestingJob.evaluations / (nestingJob.maxTrials || 8)) * 100)))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+                <button className="phase2-button phase2-primary" style={{ height: 28, padding: "0 10px" }} onClick={stopKeepBest}>
+                  Use best
+                </button>
+                <button className="phase2-button phase2-quiet" style={{ height: 28, padding: "0 10px" }} onClick={cancelNesting}>
+                  Cancel
+                </button>
+              </div>
+            )}
+            {selectedPlacement && !nestingJob && (
               <div className="phase2-canvas-hud">
                 <strong>{selectedPlacementPart?.name || selectedPlacement.instanceId}</strong>
                 <span>
-                  X {selectedPlacement.xMm.toFixed(1)} · Y {selectedPlacement.yMm.toFixed(1)} mm · {selectedPlacement.rotationDeg}°
+                  X {toDisplay(selectedPlacement.xMm, 2)} · Y {toDisplay(selectedPlacement.yMm, 2)} {displayUnit} · {selectedPlacement.rotationDeg}°
                 </span>
                 <button onClick={() => transformSelectedPlacement(-90)} title="Rotate -90° (Shift+R)">−90°</button>
                 <button onClick={() => transformSelectedPlacement(90)} title="Rotate +90° (R)">+90°</button>
@@ -2073,7 +2134,7 @@ export default function Workspace() {
               <b>{(currentSheetMetrics?.usableUtilizationPct || 0).toFixed(1)}%</b> usable
             </span>
             <span>
-              <b>{(currentSheetMetrics?.occupiedLengthMm || 0).toFixed(1)}</b> mm feed length
+              <b>{toDisplay(currentSheetMetrics?.occupiedLengthMm || 0, 2)}</b> {displayUnit} feed length
             </span>
             {result && (
               <button onClick={() => setResult(null)}>
@@ -2114,10 +2175,10 @@ export default function Workspace() {
                   <input
                     type="number"
                     min="0"
-                    step="0.1"
-                    value={project.sheet[key]}
+                    step={displayUnit === "in" ? "0.05" : "0.5"}
+                    value={toDisplay(project.sheet[key])}
                     onChange={(event) => {
-                      const val = Number(event.target.value);
+                      const val = Math.max(0, fromDisplay(event.target.value));
                       commitProject((cur) => ({
                         ...cur,
                         sheet: { ...cur.sheet, [key]: val },
@@ -2126,7 +2187,7 @@ export default function Workspace() {
                       setResult(null);
                     }}
                   />
-                  <small>mm</small>
+                  <small>{displayUnit}</small>
                 </span>
               </label>
             ))}
@@ -2187,16 +2248,16 @@ export default function Workspace() {
               </select>
             </label>
             <label className="phase2-check-row">
-              <span>Kerf (conservative)</span>
+              <span>Kerf ({displayUnit})</span>
               <input
                 type="number"
                 min="0"
-                step="0.05"
-                style={{ width: 68 }}
+                step={displayUnit === "in" ? "0.002" : "0.05"}
+                style={{ width: 76 }}
                 className="phase2-select"
-                value={project.settings?.kerfMm ?? 0}
+                value={toDisplay(project.settings?.kerfMm ?? 0, displayUnit === "in" ? 4 : 2)}
                 onChange={(e) => {
-                  const kerfMm = Math.max(0, Number(e.target.value) || 0);
+                  const kerfMm = Math.max(0, fromDisplay(e.target.value));
                   commitProject((cur) => ({
                     ...cur,
                     settings: {
@@ -2244,9 +2305,11 @@ export default function Workspace() {
               <span className="phase2-kicker">SELECTED PART</span>
               <h3>{selectedPart.name}</h3>
               <p>
-                {selectedPart.widthMm.toFixed(3)} × {selectedPart.heightMm.toFixed(3)} mm
+                {toDisplay(selectedPart.widthMm, 3)} × {toDisplay(selectedPart.heightMm, 3)} {displayUnit}
               </p>
-              <p>{selectedPart.areaMm2.toFixed(2)} mm² net area</p>
+              <p>
+                {(selectedPart.areaMm2 / (unitFactor * unitFactor)).toFixed(2)} {displayUnit}² net area
+              </p>
               <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
                 <button
                   className="phase2-button phase2-quiet"
@@ -2331,10 +2394,15 @@ export default function Workspace() {
             {nestingJob ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
                 <div className="phase2-progress-bar">
-                  <div className="phase2-progress-fill" style={{ width: "65%" }} />
+                  <div
+                    className="phase2-progress-fill"
+                    style={{
+                      width: `${Math.min(100, Math.max(6, Math.round((nestingJob.evaluations / (nestingJob.maxTrials || 8)) * 100)))}%`,
+                    }}
+                  />
                 </div>
                 <small>
-                  {nestingJob.evaluations} trials · {nestingJob.placedCount} placed · {(nestingJob.elapsedMs / 1000).toFixed(1)}s
+                  Trial {nestingJob.evaluations}/{nestingJob.maxTrials || 8} · {nestingJob.placedCount}/{includedCount} placed · {(nestingJob.elapsedMs / 1000).toFixed(1)}s
                 </small>
                 <div style={{ display: "flex", gap: 6 }}>
                   <button className="phase2-button phase2-primary" style={{ flex: 1 }} onClick={stopKeepBest}>

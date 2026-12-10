@@ -379,7 +379,17 @@ export async function inspectSvgFile(file, options = {}) {
       }
 
       if (!mmCurve.closed) {
-        if (fill && points.length >= 3 && operation === "cut") {
+        const endpointsClose =
+          points.length >= 3 &&
+          Math.hypot(points[0].x - points[points.length - 1].x, points[0].y - points[points.length - 1].y) <=
+            Math.max(0.05, toleranceMm);
+        if (endpointsClose) {
+          mmCurve.closed = true;
+          mmCurve.segments.push({ type: "Z" });
+          if (Math.hypot(points[0].x - points[points.length - 1].x, points[0].y - points[points.length - 1].y) < 1e-6) {
+            points.pop();
+          }
+        } else if (fill && points.length >= 3 && operation === "cut") {
           mmCurve.closed = true;
           mmCurve.segments.push({ type: "Z" });
           diagnostics.push("Closed an open filled path along its endpoints to match SVG fill behavior.");
@@ -402,8 +412,9 @@ export async function inspectSvgFile(file, options = {}) {
         continue;
       }
       if (!isSimplePolygon(points)) {
-        diagnostics.push(`Skipped self-intersecting contour${baseName ? ` (${baseName})` : ""}. Repair overlapping vertices in your CAD tool.`);
-        continue;
+        diagnostics.push(
+          `Contour${baseName ? ` (${baseName})` : ""} has near-touching or self-intersecting vertices; verify outline before cutting.`,
+        );
       }
 
       // Check for exact duplicate contours within tolerance

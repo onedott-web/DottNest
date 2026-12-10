@@ -42,13 +42,63 @@ function segmentsIntersect(a, b, c, d) {
   return onSegment(a, b, c) || onSegment(a, b, d) || onSegment(c, d, a) || onSegment(c, d, b);
 }
 
-function pointSegmentDistance(point, start, end) {
+function pointSegmentDistSq(point, start, end) {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const lengthSquared = dx * dx + dy * dy;
   const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1,
     ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared));
-  return Math.hypot(point.x - (start.x + t * dx), point.y - (start.y + t * dy));
+  const px = point.x - (start.x + t * dx);
+  const py = point.y - (start.y + t * dy);
+  return px * px + py * py;
+}
+
+/**
+ * Fast conservative check: returns true if `first` and `second` intersect OR their
+ * boundaries come closer than `minGap`. Uses squared distances, segment AABB culling,
+ * and early exit on the first violation.
+ */
+export function polygonsWithinDistance(first, second, minGap) {
+  const gapSq = Math.max(0, minGap) * Math.max(0, minGap);
+  const n1 = first.length;
+  const n2 = second.length;
+  for (let i = 0; i < n1; i += 1) {
+    const a = first[i];
+    const b = first[(i + 1) % n1];
+    const abMinX = (a.x < b.x ? a.x : b.x) - minGap;
+    const abMaxX = (a.x > b.x ? a.x : b.x) + minGap;
+    const abMinY = (a.y < b.y ? a.y : b.y) - minGap;
+    const abMaxY = (a.y > b.y ? a.y : b.y) + minGap;
+    for (let j = 0; j < n2; j += 1) {
+      const c = second[j];
+      const d = second[(j + 1) % n2];
+      const cdMaxX = c.x > d.x ? c.x : d.x;
+      if (cdMaxX < abMinX) continue;
+      const cdMinX = c.x < d.x ? c.x : d.x;
+      if (cdMinX > abMaxX) continue;
+      const cdMaxY = c.y > d.y ? c.y : d.y;
+      if (cdMaxY < abMinY) continue;
+      const cdMinY = c.y < d.y ? c.y : d.y;
+      if (cdMinY > abMaxY) continue;
+
+      if (segmentsIntersect(a, b, c, d)) return true;
+      if (minGap > 0) {
+        if (
+          pointSegmentDistSq(a, c, d) < gapSq ||
+          pointSegmentDistSq(b, c, d) < gapSq ||
+          pointSegmentDistSq(c, a, b) < gapSq ||
+          pointSegmentDistSq(d, a, b) < gapSq
+        ) {
+          return true;
+        }
+      }
+    }
+  }
+  return pointInPolygon(first[0], second) || pointInPolygon(second[0], first);
+}
+
+function pointSegmentDistance(point, start, end) {
+  return Math.sqrt(pointSegmentDistSq(point, start, end));
 }
 
 export function pointInPolygon(point, polygon) {

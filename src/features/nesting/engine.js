@@ -99,6 +99,11 @@ function evaluateOrder({
 }) {
   const keepOuts = (sheet.keepOuts || []).map((ko) => ({ ...ko, bounds: polygonBounds(ko.points) }));
   const sheetsPlaced = Array.from({ length: maxSheets }, () => []);
+  const usableAreaPerSheet = Math.max(
+    0,
+    (sheet.widthMm - 2 * (sheet.marginMm ?? 0)) * (sheet.heightMm - 2 * (sheet.marginMm ?? 0)),
+  );
+  const sheetUsedArea = new Float64Array(maxSheets);
   const placements = [];
   const unplaced = [];
   let checks = 0;
@@ -155,7 +160,9 @@ function evaluateOrder({
 
     // Try existing sheets first, then open a new sheet up to maxSheets
     const trySheetLimit = Math.min(maxSheets, Math.max(1, highestSheetUsed + 2));
+    const instArea = inst.areaMm2 ?? polygonArea(inst.points);
     for (let sIdx = 0; sIdx < trySheetLimit; sIdx += 1) {
+      if (!holePacking && sheetUsedArea[sIdx] + instArea > usableAreaPerSheet + 1e-6) continue;
       const placedOnSheet = sheetsPlaced[sIdx];
       let bestOnSheet = null;
 
@@ -180,6 +187,7 @@ function evaluateOrder({
               ? a.x + a.y - (b.x + b.y)
               : a.x - b.x,
         );
+        if (candidates.length > 200) candidates.length = 200;
 
         for (const cand of candidates) {
           checks += 1;
@@ -246,6 +254,7 @@ function evaluateOrder({
           holeHostedBy,
         };
         sheetsPlaced[sIdx].push(chosen);
+        sheetUsedArea[sIdx] += instArea;
         placements.push(chosen);
         if (sIdx > highestSheetUsed) highestSheetUsed = sIdx;
         break;

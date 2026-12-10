@@ -339,6 +339,8 @@
   fill: #5eaa7d;
   stroke: #1e6644;
   stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
 }
 .phase2-part-detail {
   display: flex;
@@ -576,19 +578,23 @@
 .phase2-grid-line {
   fill: none;
   stroke: #edf1ee;
-  stroke-width: 1;
+  stroke-width: calc(0.75px / var(--zoom, 1));
+  vector-effect: non-scaling-stroke;
 }
 .phase2-margin {
   fill: none;
   stroke: #b9c9bf;
-  stroke-width: 2;
-  stroke-dasharray: 8 7;
+  stroke-width: calc(0.85px / var(--zoom, 1));
+  stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke;
 }
 .phase2-placement {
   fill: #a8ddbd;
-  fill-opacity: .8;
+  fill-opacity: 1;
   stroke: #23774e;
-  stroke-width: 2;
+  stroke-width: calc(0.75px / var(--zoom, 1));
+  stroke-linejoin: round;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 .phase2-canvas-empty {
@@ -895,8 +901,8 @@
 }
 .phase2-placement.is-selected {
   fill: rgba(24, 115, 79, 0.24);
-  stroke: #18734f;
-  stroke-width: 2.2;
+  stroke: #111827;
+  stroke-width: calc(1.3px / var(--zoom, 1));
 }
 .phase2-placement.is-locked {
   stroke: #d97706;
@@ -909,7 +915,7 @@
 .phase2-keepout {
   fill: rgba(217, 119, 6, 0.14);
   stroke: #d97706;
-  stroke-width: 1.4;
+  stroke-width: calc(0.9px / var(--zoom, 1));
   stroke-dasharray: 5 4;
   cursor: move;
   vector-effect: non-scaling-stroke;
@@ -917,7 +923,7 @@
 .phase2-keepout.is-selected {
   fill: rgba(217, 119, 6, 0.25);
   stroke: #b45309;
-  stroke-width: 2.2;
+  stroke-width: calc(1.4px / var(--zoom, 1));
 }
 .phase2-keepout-grid {
   display: grid;
@@ -1190,4 +1196,60 @@
 .phase2-parts-list::-webkit-scrollbar-thumb:hover,
 .phase2-inspector-scroll::-webkit-scrollbar-thumb:hover {
   background: #aebeb4;
+}
+
+@keyframes phase2-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.phase2-spin {
+  animation: phase2-spin 1s linear infinite;
+}
+.phase2-nesting-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1px solid #b7e4cc;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(20, 44, 32, 0.14);
+  font-size: 12px;
+  color: #1c2b23;
+  min-width: 340px;
+}
+.phase2-nesting-banner-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #e6f6ee;
+  color: #18734f;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.phase2-nesting-banner-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.phase2-nesting-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 600;
+}
+.phase2-nesting-banner-top small {
+  font-weight: 500;
+  color: #5b6e63;
 }

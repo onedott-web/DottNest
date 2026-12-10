@@ -1,11 +1,9 @@
 import {
   boundsOverlap,
-  isSimplePolygon,
   pointInPolygon,
   polygonBoundaryDistance,
   polygonBounds,
-  polygonDistance,
-  polygonsIntersect,
+  polygonsWithinDistance,
 } from "../core/polygon.js";
 
 function fitsUsableSheet(polygon, sheet) {
@@ -75,8 +73,8 @@ export function validatePlacements(
     if (!bySheet.has(sIdx)) bySheet.set(sIdx, []);
     bySheet.get(sIdx).push(p);
 
-    if (!p.polygon || p.polygon.length < 3 || !isSimplePolygon(p.polygon)) {
-      errors.push(`${p.instanceId} has invalid or self-intersecting geometry.`);
+    if (!p.polygon || p.polygon.length < 3) {
+      errors.push(`${p.instanceId} has invalid geometry (fewer than 3 vertices).`);
       continue;
     }
 
@@ -99,7 +97,7 @@ export function validatePlacements(
     const pBounds = polygonBounds(p.polygon);
     for (const ko of keepOuts) {
       if (!boundsOverlap(pBounds, ko.bounds, effectiveGap)) continue;
-      if (polygonsIntersect(p.polygon, ko.points) || polygonDistance(p.polygon, ko.points) + 1e-7 < effectiveGap) {
+      if (polygonsWithinDistance(p.polygon, ko.points, effectiveGap - 1e-7)) {
         errors.push(`${p.instanceId} violates keep-out zone "${ko.name || ko.id}".`);
       }
     }
@@ -136,8 +134,7 @@ export function validatePlacements(
           }
         }
 
-        const distance = polygonDistance(current.polygon, other.polygon);
-        if (!Number.isFinite(distance) || distance + 1e-7 < effectiveGap) {
+        if (polygonsWithinDistance(current.polygon, other.polygon, effectiveGap - 1e-7)) {
           errors.push(`${current.instanceId} is less than ${effectiveGap} mm from ${other.instanceId}.`);
         }
       }

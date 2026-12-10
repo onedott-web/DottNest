@@ -3,11 +3,10 @@ import {
   convexHull,
   offsetPolygon,
   pointInPolygon,
-  polygonArea,
   polygonBoundaryDistance,
   polygonBounds,
-  polygonDistance,
   polygonsIntersect,
+  polygonsWithinDistance,
   translatePolygon,
 } from "../core/polygon.js";
 
@@ -42,7 +41,7 @@ export function generateCandidates({
     if (x < minX - 1e-6 || y < minY - 1e-6 || x > maxX + 1e-6 || y > maxY + 1e-6) return;
     const cx = Math.max(minX, Math.min(maxX, x));
     const cy = Math.max(minY, Math.min(maxY, y));
-    const key = `${Math.round(cx * 20)},${Math.round(cy * 20)}`;
+    const key = `${Math.round(cx)},${Math.round(cy)}`;
     if (seen.has(key)) return;
     seen.add(key);
     candidates.push({ x: cx, y: cy });
@@ -77,10 +76,10 @@ export function generateCandidates({
     addCandidate(pb.minX - w - effectiveGap, pb.minY);
     addCandidate(pb.minX, pb.minY - h - effectiveGap);
 
-    // True-shape vertex-to-vertex & edge-normal contacts (captures concave pockets & interlocking!)
+    // True-shape vertex-to-vertex contacts (sampled for O(1) per-pair candidate count)
     const expandedPlaced = placed.expandedPolygon || offsetPolygon(placed.polygon, effectiveGap + 0.02);
-    const stepA = Math.max(1, Math.floor(expandedPlaced.length / 18));
-    const stepB = Math.max(1, Math.floor(movingKeyPts.length / 8));
+    const stepA = Math.max(1, Math.floor(expandedPlaced.length / 5));
+    const stepB = Math.max(1, Math.floor(movingKeyPts.length / 4));
 
     for (let i = 0; i < expandedPlaced.length; i += stepA) {
       const targetPt = expandedPlaced[i];
@@ -138,7 +137,7 @@ export function isValidPlacementAt({
   for (const ko of keepOuts) {
     const kb = ko.bounds || polygonBounds(ko.points);
     if (!boundsOverlap(bounds, kb, effectiveGap)) continue;
-    if (polygonsIntersect(poly, ko.points) || polygonDistance(poly, ko.points) + 1e-7 < effectiveGap) {
+    if (polygonsWithinDistance(poly, ko.points, effectiveGap - 1e-7)) {
       return { valid: false, holeHostedBy: null };
     }
   }
@@ -168,7 +167,7 @@ export function isValidPlacementAt({
       if (insideHole) continue;
     }
 
-    if (polygonDistance(poly, item.polygon) + 1e-7 < effectiveGap) {
+    if (polygonsWithinDistance(poly, item.polygon, effectiveGap - 1e-7)) {
       return { valid: false, holeHostedBy: null };
     }
   }
@@ -194,7 +193,7 @@ export function compactPlacement({
   const margin = sheet.marginMm ?? 0;
 
   // Slide left (X)
-  for (const step of [32, 8, 2, 0.5, 0.1]) {
+  for (const step of [16, 4, 1, 0.25]) {
     while (x - step >= margin - 1e-7) {
       const check = isValidPlacementAt({
         localPoly,
@@ -212,7 +211,7 @@ export function compactPlacement({
   }
 
   // Slide up/top-left (Y)
-  for (const step of [32, 8, 2, 0.5, 0.1]) {
+  for (const step of [16, 4, 1, 0.25]) {
     while (y - step >= margin - 1e-7) {
       const check = isValidPlacementAt({
         localPoly,
