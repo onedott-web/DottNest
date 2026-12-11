@@ -5,11 +5,14 @@
 
 export const PROJECT_SCHEMA_VERSION = 2;
 
+export const MAX_SHEET_SHORT_MM = 1219.2; // 4 ft (48 in)
+export const MAX_SHEET_LONG_MM = 2438.4;  // 8 ft (96 in)
+
 export const DEFAULT_SHEET = Object.freeze({
   id: "sheet-1",
   name: "Sheet 01",
-  widthMm: 1220,
-  heightMm: 2440,
+  widthMm: 1219.2,
+  heightMm: 2438.4,
   marginMm: 5,
   gapMm: 2,
   materialLabel: "MDF / Acrylic",
@@ -31,6 +34,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   gaPopulation: 10,
   gaMutationRate: 60,
   objective: "compact", // "compact" | "strip"
+  sheetMode: "auto", // "auto" | "manual"
   maxSheets: 10,
   toleranceMm: 0.05,
   defaultSvgPpi: 96, // 96 (CSS), 72 (Illustrator), 90 (legacy Inkscape)

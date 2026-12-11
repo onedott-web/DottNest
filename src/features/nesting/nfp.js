@@ -47,10 +47,31 @@ export function generateCandidates({
     candidates.push({ x: cx, y: cy });
   };
 
-  // 1. IFP corners
+  // 1. IFP corners + shelf/column anchors beyond current occupied extent
   addCandidate(minX, minY);
   addCandidate(maxX, minY);
   addCandidate(minX, maxY);
+
+  let maxPlacedX = minX;
+  let maxPlacedY = minY;
+  for (const placed of placedOnSheet) {
+    if (placed.bounds.maxX > maxPlacedX) maxPlacedX = placed.bounds.maxX;
+    if (placed.bounds.maxY > maxPlacedY) maxPlacedY = placed.bounds.maxY;
+  }
+  if (placedOnSheet.length > 0) {
+    addCandidate(maxPlacedX + effectiveGap, minY);
+    addCandidate(minX, maxPlacedY + effectiveGap);
+    // 12x12 open-space grid so empty pockets on large sheets are never missed
+    const cols = 12;
+    const rows = 12;
+    for (let r = 0; r <= rows; r += 1) {
+      const gy = minY + ((maxY - minY) * r) / rows;
+      for (let c = 0; c <= cols; c += 1) {
+        const gx = minX + ((maxX - minX) * c) / cols;
+        addCandidate(gx, gy);
+      }
+    }
+  }
 
   // 2. Keep-out boundary candidates
   for (const ko of keepOuts) {
@@ -62,9 +83,28 @@ export function generateCandidates({
   }
 
   // 3. NFP-inspired contact & interlocking candidates around each placed part
-  // Sample vertices of localPoly (at most 16 key vertices including extremes & convex hull)
+  // Always include the 4 bounding extremes + evenly sampled hull vertices so all sides are probed
   const hull = convexHull(localPoly);
-  const movingKeyPts = localPoly.length <= 16 ? localPoly : hull.slice(0, 16);
+  const movingKeyPts = [];
+  if (localPoly.length <= 12) {
+    movingKeyPts.push(...localPoly);
+  } else {
+    let ptMinX = localPoly[0];
+    let ptMaxX = localPoly[0];
+    let ptMinY = localPoly[0];
+    let ptMaxY = localPoly[0];
+    for (const p of localPoly) {
+      if (p.x < ptMinX.x) ptMinX = p;
+      if (p.x > ptMaxX.x) ptMaxX = p;
+      if (p.y < ptMinY.y) ptMinY = p;
+      if (p.y > ptMaxY.y) ptMaxY = p;
+    }
+    movingKeyPts.push(ptMinX, ptMaxX, ptMinY, ptMaxY);
+    const hullStep = Math.max(1, Math.floor(hull.length / 6));
+    for (let i = 0; i < hull.length && movingKeyPts.length < 10; i += hullStep) {
+      movingKeyPts.push(hull[i]);
+    }
+  }
 
   for (const placed of placedOnSheet) {
     const pb = placed.bounds;
@@ -75,6 +115,14 @@ export function generateCandidates({
     addCandidate(minX, pb.maxY + effectiveGap);
     addCandidate(pb.minX - w - effectiveGap, pb.minY);
     addCandidate(pb.minX, pb.minY - h - effectiveGap);
+
+    // Inner-pocket AABB quadrant probes for concave shapes (J, L, U, C, etc.)
+    if (pb.maxX - pb.minX > w + effectiveGap && pb.maxY - pb.minY > h + effectiveGap) {
+      addCandidate(pb.minX + effectiveGap, pb.minY + effectiveGap);
+      addCandidate(pb.maxX - w - effectiveGap, pb.minY + effectiveGap);
+      addCandidate(pb.minX + effectiveGap, pb.maxY - h - effectiveGap);
+      addCandidate(pb.maxX - w - effectiveGap, pb.maxY - h - effectiveGap);
+    }
 
     // True-shape vertex-to-vertex contacts (sampled for O(1) per-pair candidate count)
     const expandedPlaced = placed.expandedPolygon || offsetPolygon(placed.polygon, effectiveGap + 0.02);
@@ -176,7 +224,7 @@ export function isValidPlacementAt({
 }
 
 /**
- * Compact a valid placement toward the sheet origin (x then y) using binary-step sliding.
+ * Compact a valid placement toward the sheet origin using multi-pass X -> Y -> X sliding.
  */
 export function compactPlacement({
   localPoly,
@@ -188,45 +236,48 @@ export function compactPlacement({
   holePacking,
   keepOuts,
 }) {
-  let x = startX;
-  let y = startY;
   const margin = sheet.marginMm ?? 0;
 
-  // Slide left (X)
-  for (const step of [16, 4, 1, 0.25]) {
-    while (x - step >= margin - 1e-7) {
-      const check = isValidPlacementAt({
-        localPoly,
-        x: x - step,
-        y,
-        placedOnSheet,
-        sheet,
-        effectiveGap,
-        holePacking,
-        keepOuts,
-      });
-      if (!check.valid) break;
-      x -= step;
+  const slideAxis = (pos, axis, steps) => {
+    let { x, y } = pos;
+    for (const step of steps) {
+      while ((axis === "x" ? x : y) - step >= margin - 1e-7) {
+        const nx = axis === "x" ? x - step : x;
+        const ny = axis === "y" ? y - step : y;
+        const check = isValidPlacementAt({
+          localPoly,
+          x: nx,
+          y: ny,
+          placedOnSheet,
+          sheet,
+          effectiveGap,
+          holePacking,
+          keepOuts,
+        });
+        if (!check.valid) break;
+        x = nx;
+        y = ny;
+      }
     }
-  }
+    return { x, y };
+  };
 
-  // Slide up/top-left (Y)
-  for (const step of [16, 4, 1, 0.25]) {
-    while (y - step >= margin - 1e-7) {
-      const check = isValidPlacementAt({
-        localPoly,
-        x,
-        y: y - step,
-        placedOnSheet,
-        sheet,
-        effectiveGap,
-        holePacking,
-        keepOuts,
-      });
-      if (!check.valid) break;
-      y -= step;
-    }
-  }
+  // Path A: slide X then Y (then fine pass)
+  let a = slideAxis({ x: startX, y: startY }, "x", [16, 4, 1, 0.25]);
+  a = slideAxis(a, "y", [16, 4, 1, 0.25]);
+  a = slideAxis(a, "x", [2, 0.5, 0.1]);
+  a = slideAxis(a, "y", [2, 0.5, 0.1]);
 
-  return { x, y };
+  // Path B: slide Y then X (tucks deeper into L/J-shaped pockets)
+  let b = slideAxis({ x: startX, y: startY }, "y", [16, 4, 1, 0.25]);
+  b = slideAxis(b, "x", [16, 4, 1, 0.25]);
+  b = slideAxis(b, "y", [2, 0.5, 0.1]);
+  b = slideAxis(b, "x", [2, 0.5, 0.1]);
+
+  const sumA = a.x + a.y;
+  const sumB = b.x + b.y;
+  if (Math.abs(sumB - sumA) > 1e-4 ? sumB < sumA : b.x < a.x) {
+    return b;
+  }
+  return a;
 }

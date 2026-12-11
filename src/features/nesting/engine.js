@@ -187,9 +187,27 @@ function evaluateOrder({
               ? a.x + a.y - (b.x + b.y)
               : a.x - b.x,
         );
-        if (candidates.length > 200) candidates.length = 200;
+        // Keep all AABB-non-overlapping candidates + up to 350 NFP/concave candidates
+        const prioritized = [];
+        let nfpCount = 0;
+        const w = variant.localBounds.maxX;
+        const h = variant.localBounds.maxY;
+        for (const c of candidates) {
+          const cb = { minX: c.x, minY: c.y, maxX: c.x + w, maxY: c.y + h };
+          const overlapsAnyBbox = placedOnSheet.some((p) =>
+            !(cb.maxX + effectiveGap < p.bounds.minX || p.bounds.maxX + effectiveGap < cb.minX ||
+              cb.maxY + effectiveGap < p.bounds.minY || p.bounds.maxY + effectiveGap < cb.minY),
+          );
+          if (!overlapsAnyBbox) {
+            prioritized.push(c);
+          } else if (nfpCount < 350) {
+            prioritized.push(c);
+            nfpCount += 1;
+          }
+        }
 
-        for (const cand of candidates) {
+        let validForVariant = 0;
+        for (const cand of prioritized) {
           checks += 1;
           const check = isValidPlacementAt({
             localPoly: variant.localPoly,
@@ -216,8 +234,8 @@ function evaluateOrder({
 
           const candScore =
             objective === "strip"
-              ? compacted.x + variant.width + compacted.y * 0.001
-              : compacted.x + variant.width + (compacted.y + variant.height);
+              ? compacted.x + variant.width + compacted.y * 0.002
+              : compacted.x + variant.width + (compacted.y + variant.height) + (compacted.x + compacted.y) * 0.05;
 
           if (!bestOnSheet || candScore < bestOnSheet.score) {
             bestOnSheet = {
@@ -228,7 +246,8 @@ function evaluateOrder({
               holeHostedBy: check.holeHostedBy,
             };
           }
-          break; // First valid compacted candidate in sorted order for this orientation
+          validForVariant += 1;
+          if (validForVariant >= 4) break;
         }
       }
 
@@ -354,7 +373,9 @@ export function runNestingSearch(parts, sheet, settings = {}, callbacks = {}) {
   const byMaxDim = [...indices].sort((a, b) => Math.max(queue[b].widthMm || 0, queue[b].heightMm || 0) - Math.max(queue[a].widthMm || 0, queue[a].heightMm || 0));
   const byBboxArea = [...indices].sort((a, b) => (queue[b].widthMm || 0) * (queue[b].heightMm || 0) - (queue[a].widthMm || 0) * (queue[a].heightMm || 0));
 
-  const baselineOrders = [byArea, byMaxDim, byBboxArea];
+  const byHeight = [...indices].sort((a, b) => (queue[b].heightMm || 0) - (queue[a].heightMm || 0));
+  const baselineOrders = [byArea, byMaxDim, byBboxArea, byHeight];
+  const minTrials = Math.min(maxTrials, baselineOrders.length);
   let best = null;
   let totalChecks = 0;
   let evaluations = 0;
@@ -396,7 +417,7 @@ export function runNestingSearch(parts, sheet, settings = {}, callbacks = {}) {
     if (shouldStop?.()) break;
     const rotBias = new Array(n).fill(0);
     population.push(evaluateChromosome(order, rotBias));
-    if (Date.now() - startTime > budgetMs && evaluations >= 1) break;
+    if (evaluations >= minTrials && Date.now() - startTime > budgetMs) break;
   }
 
   const gaPopulation = Math.max(4, Math.min(40, settings.gaPopulation ?? 10));

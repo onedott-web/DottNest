@@ -3,23 +3,27 @@
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
   Copy,
   Download,
   FilePlus2,
   FileUp,
   Grid2X2,
-  HardDrive,
   HelpCircle,
+  Info,
   Loader2,
   Lock,
   Redo2,
   RotateCcw,
-  RotateCw,
   Save,
   Settings,
+  Shapes,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   SquareDashedBottom,
   SquarePen,
   Trash2,
@@ -28,9 +32,12 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
+import SettingTooltip from "./SettingTooltip.js";
 import {
   computeSettingsHash,
   createProject,
+  MAX_SHEET_LONG_MM,
+  MAX_SHEET_SHORT_MM,
   parseProject,
   serializeProject,
 } from "../../features/contracts.js";
@@ -64,16 +71,16 @@ import { loadLatestProject, saveAutosave } from "../../features/project/storage.
 const EMPTY_PROJECT = createProject();
 
 const PART_PALETTE = [
-  { fill: "rgba(24, 155, 108, 0.24)", stroke: "#147a55" }, // Mint
+  { fill: "rgba(24, 155, 108, 0.22)", stroke: "#147a55" }, // Mint
   { fill: "rgba(14, 165, 233, 0.22)", stroke: "#0284c7" }, // Sky
   { fill: "rgba(139, 92, 246, 0.22)", stroke: "#7c3aed" }, // Violet
   { fill: "rgba(245, 158, 11, 0.22)", stroke: "#d97706" }, // Amber
-  { fill: "rgba(244, 63, 94, 0.20)", stroke: "#e11d48" },  // Rose
+  { fill: "rgba(37, 99, 235, 0.20)", stroke: "#2563eb" },  // Royal Blue
   { fill: "rgba(20, 184, 166, 0.22)", stroke: "#0f766e" }, // Teal
   { fill: "rgba(99, 102, 241, 0.22)", stroke: "#4f46e5" }, // Indigo
-  { fill: "rgba(234, 88, 12, 0.20)", stroke: "#c2410c" },  // Coral
+  { fill: "rgba(6, 182, 212, 0.22)", stroke: "#0891b2" },  // Cyan
   { fill: "rgba(132, 204, 22, 0.22)", stroke: "#4d7c0f" }, // Lime
-  { fill: "rgba(217, 70, 239, 0.20)", stroke: "#a21caf" }, // Magenta
+  { fill: "rgba(168, 85, 247, 0.20)", stroke: "#9333ea" }, // Purple
 ];
 
 function getPartColor(index = 0) {
@@ -103,7 +110,8 @@ function PolygonPreview({ points, holes = [], engravePaths = [], color = null, c
   const minY = Math.min(...ys);
   const width = Math.max(...xs) - minX || 1;
   const height = Math.max(...ys) - minY || 1;
-  const viewBox = `${minX} ${minY} ${width} ${height}`;
+  const pad = Math.max(width, height) * 0.08;
+  const viewBox = `${minX - pad} ${minY - pad} ${width + pad * 2} ${height + pad * 2}`;
   const pathData = contours
     .map((contour) => contour.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ") + " Z")
     .join(" ");
@@ -111,7 +119,14 @@ function PolygonPreview({ points, holes = [], engravePaths = [], color = null, c
     .map((ep) => ep.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" "))
     .join(" ");
   return (
-    <svg className={className} viewBox={viewBox} role="img" aria-label="Imported vector contour">
+    <svg
+      className={className}
+      viewBox={viewBox}
+      preserveAspectRatio="xMidYMid meet"
+      overflow="visible"
+      role="img"
+      aria-label="Imported vector contour"
+    >
       <path
         d={pathData}
         fillRule="evenodd"
@@ -141,6 +156,8 @@ function SheetPreview({
   placements,
   activeSheetIndex,
   grid,
+  displayUnit,
+  unitFactor,
   partColorMap,
   selectedInstanceId,
   selectedKeepOutId,
@@ -169,6 +186,7 @@ function SheetPreview({
   };
 
   const handlePointerDown = (e, placement) => {
+    if (e.button !== 0) return;
     e.stopPropagation();
     onSelectKeepOut?.("");
     onSelectPlacement(placement.instanceId);
@@ -180,11 +198,13 @@ function SheetPreview({
       startMouse: pt,
       origX: placement.xMm,
       origY: placement.yMm,
+      moved: false,
     };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
   const handleKeepOutPointerDown = (e, ko) => {
+    if (e.button !== 0) return;
     e.stopPropagation();
     onSelectPlacement("");
     onSelectKeepOut?.(ko.id);
@@ -198,6 +218,7 @@ function SheetPreview({
       origY: b.minY,
       w: b.maxX - b.minX,
       h: b.maxY - b.minY,
+      moved: false,
     };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
@@ -211,6 +232,10 @@ function SheetPreview({
     const pt = clientToMm(e.clientX, e.clientY);
     const dx = pt.x - dragRef.current.startMouse.x;
     const dy = pt.y - dragRef.current.startMouse.y;
+    if (!dragRef.current.moved) {
+      if (Math.hypot(dx, dy) < 0.05) return;
+      dragRef.current.moved = true;
+    }
     if (dragRef.current.kind === "placement") {
       onMovePlacement(dragRef.current.instanceId, dragRef.current.origX + dx, dragRef.current.origY + dy, false);
     } else if (dragRef.current.kind === "keepout") {
@@ -229,6 +254,7 @@ function SheetPreview({
     if (!dragRef.current) return;
     const ref = dragRef.current;
     dragRef.current = null;
+    if (!ref.moved) return;
     if (ref.kind === "placement") {
       onMovePlacement(ref.instanceId, null, null, true);
     } else if (ref.kind === "keepout") {
@@ -264,14 +290,82 @@ function SheetPreview({
         height={Math.max(0, heightMm - marginMm * 2)}
         className="phase2-margin"
       />
-      {keepOuts.map((ko) => (
-        <polygon
-          key={ko.id}
-          points={ko.points.map((p) => `${p.x},${p.y}`).join(" ")}
-          className={`phase2-keepout ${selectedKeepOutId === ko.id ? "is-selected" : ""}`}
-          onPointerDown={(e) => handleKeepOutPointerDown(e, ko)}
-        />
-      ))}
+      {keepOuts.map((ko) => {
+        const isSel = selectedKeepOutId === ko.id;
+        const kb = isSel ? polygonBounds(ko.points) : null;
+        const fmt = (mm) => `${(mm / (unitFactor || 1)).toFixed(displayUnit === "in" ? 2 : 1)} ${displayUnit || "mm"}`;
+        return (
+          <g key={ko.id}>
+            <polygon
+              points={ko.points.map((p) => `${p.x},${p.y}`).join(" ")}
+              className={`phase2-keepout ${isSel ? "is-selected" : ""}`}
+              onPointerDown={(e) => handleKeepOutPointerDown(e, ko)}
+            />
+            {isSel && kb && (() => {
+              const fontSize = Math.max(7, Math.min(widthMm, heightMm) * 0.02);
+              const pad = fontSize * 1.4;
+              const cx = (kb.minX + kb.maxX) / 2;
+              const cy = (kb.minY + kb.maxY) / 2;
+              const dLeft = kb.minX;
+              const dRight = Math.max(0, widthMm - kb.maxX);
+              const dTop = kb.minY;
+              const dBottom = Math.max(0, heightMm - kb.maxY);
+              return (
+                <g pointerEvents="none" style={{ fontSize, fontWeight: 700, fill: "#92400e" }}>
+                  {dLeft > 0.5 && (
+                    <>
+                      <line x1={0} y1={cy} x2={kb.minX} y2={cy} stroke="#d97706" strokeWidth={0.75} vectorEffect="non-scaling-stroke" />
+                      <text
+                        x={dLeft < pad * 3.6 ? Math.max(4, kb.minX + 4) : kb.minX / 2}
+                        y={Math.max(pad, Math.min(heightMm - pad * 0.4, cy - fontSize * 0.45))}
+                        textAnchor={dLeft < pad * 3.6 ? "start" : "middle"}
+                      >
+                        {fmt(dLeft)}
+                      </text>
+                    </>
+                  )}
+                  {dRight > 0.5 && (
+                    <>
+                      <line x1={kb.maxX} y1={cy} x2={widthMm} y2={cy} stroke="#d97706" strokeWidth={0.75} vectorEffect="non-scaling-stroke" />
+                      <text
+                        x={dRight < pad * 3.6 ? Math.min(widthMm - 4, kb.maxX - 4) : kb.maxX + dRight / 2}
+                        y={Math.max(pad, Math.min(heightMm - pad * 0.4, cy - fontSize * 0.45))}
+                        textAnchor={dRight < pad * 3.6 ? "end" : "middle"}
+                      >
+                        {fmt(dRight)}
+                      </text>
+                    </>
+                  )}
+                  {dTop > 0.5 && (
+                    <>
+                      <line x1={cx} y1={0} x2={cx} y2={kb.minY} stroke="#d97706" strokeWidth={0.75} vectorEffect="non-scaling-stroke" />
+                      <text
+                        x={Math.min(widthMm - pad * 1.6, Math.max(pad * 0.5, cx + fontSize * 0.4))}
+                        y={Math.max(fontSize, kb.minY / 2)}
+                        dominantBaseline="middle"
+                      >
+                        {fmt(dTop)}
+                      </text>
+                    </>
+                  )}
+                  {dBottom > 0.5 && (
+                    <>
+                      <line x1={cx} y1={kb.maxY} x2={cx} y2={heightMm} stroke="#d97706" strokeWidth={0.75} vectorEffect="non-scaling-stroke" />
+                      <text
+                        x={Math.min(widthMm - pad * 1.6, Math.max(pad * 0.5, cx + fontSize * 0.4))}
+                        y={Math.min(heightMm - fontSize * 0.7, kb.maxY + dBottom / 2)}
+                        dominantBaseline="middle"
+                      >
+                        {fmt(dBottom)}
+                      </text>
+                    </>
+                  )}
+                </g>
+              );
+            })()}
+          </g>
+        );
+      })}
       {sheetPlacements.map((placement) => {
         const isSel = selectedInstanceId === placement.instanceId;
         const isInvalid = invalidInstanceIds.has(placement.instanceId);
@@ -294,6 +388,11 @@ function SheetPreview({
             className={cls}
             style={!isInvalid && color ? { fill: color.fill, stroke: isSel ? "#111827" : color.stroke } : undefined}
             onPointerDown={(e) => handlePointerDown(e, placement)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onSelectPlacement(placement.instanceId);
+            }}
           />
         );
       })}
@@ -319,8 +418,7 @@ export default function Workspace() {
   const [leftSidebarW, setLeftSidebarW] = useState(310);
   const [rightSidebarW, setRightSidebarW] = useState(340);
   const [resizingSide, setResizingSide] = useState(null);
-  const [message, setMessage] = useState("");
-  const [messageKind, setMessageKind] = useState("info");
+  const [toasts, setToasts] = useState([]);
   const [busy, setBusy] = useState(false);
   const [nestingJob, setNestingJob] = useState(null);
   const [hydrated, setHydrated] = useState(false);
@@ -334,15 +432,94 @@ export default function Workspace() {
   const [exportIncludeRef, setExportIncludeRef] = useState(false);
   const [exportDpi, setExportDpi] = useState(150);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activePanel, setActivePanel] = useState("parts"); // "parts" | "settings"
+  const [collisionDismissed, setCollisionDismissed] = useState(false);
+  const [bulkQty, setBulkQty] = useState(1);
 
   const fileInputRef = useRef(null);
   const workerRef = useRef(null);
   const preNestSnapshotRef = useRef(null);
+  const toastTimersRef = useRef(new Map());
+  const projectRef = useRef(project);
+  const resultRef = useRef(result);
+  const historyRef = useRef(history);
 
-  const showMessage = useCallback((text, kind = "info") => {
-    setMessage(text);
-    setMessageKind(kind);
+  useEffect(() => {
+    projectRef.current = project;
+    resultRef.current = result;
+    historyRef.current = history;
+  }, [project, result, history]);
+
+  const dismissToast = useCallback((id) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const scheduleToastDismiss = useCallback(
+    (id, kind) => {
+      const existing = toastTimersRef.current.get(id);
+      if (existing) window.clearTimeout(existing);
+      const duration = kind === "error" ? 8500 : kind === "warning" ? 6000 : 4200;
+      const timer = window.setTimeout(() => {
+        toastTimersRef.current.delete(id);
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, duration);
+      toastTimersRef.current.set(id, timer);
+    },
+    [],
+  );
+
+  const pauseToastDismiss = useCallback((id) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
+  }, []);
+
+  const showMessage = useCallback(
+    (text, kind = "info") => {
+      const normalized = typeof text === "string" ? text.trim() : String(text || "").trim();
+      if (!normalized) {
+        for (const timer of toastTimersRef.current.values()) {
+          window.clearTimeout(timer);
+        }
+        toastTimersRef.current.clear();
+        setToasts([]);
+        return;
+      }
+      const safeKind = kind === "error" || kind === "warning" || kind === "success" ? kind : "info";
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => {
+        const deduped = prev.filter((t) => !(t.text === normalized && t.kind === safeKind));
+        for (const removed of prev) {
+          if (removed.text === normalized && removed.kind === safeKind) {
+            const oldTimer = toastTimersRef.current.get(removed.id);
+            if (oldTimer) {
+              window.clearTimeout(oldTimer);
+              toastTimersRef.current.delete(removed.id);
+            }
+          }
+        }
+        return [...deduped.slice(-3), { id, text: normalized, kind: safeKind }];
+      });
+      scheduleToastDismiss(id, safeKind);
+    },
+    [scheduleToastDismiss],
+  );
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        window.clearTimeout(timer);
+      }
+      timers.clear();
+    };
   }, []);
 
   useEffect(() => {
@@ -387,51 +564,68 @@ export default function Workspace() {
   }, [hydrated, project]);
 
   const pushHistory = useCallback((snapProject, snapResult) => {
-    setHistory((h) => ({
+    const h = historyRef.current;
+    const next = {
       past: [...h.past.slice(-24), { project: snapProject, result: snapResult }],
       future: [],
-    }));
+    };
+    historyRef.current = next;
+    setHistory(next);
   }, []);
 
   const commitProject = useCallback(
     (updater, recordHistory = true) => {
-      setProject((current) => {
-        const nextBase = typeof updater === "function" ? updater(current) : { ...current, ...updater };
-        const next = {
-          ...nextBase,
-          revision: (current.revision ?? 0) + 1,
-          updatedAt: new Date().toISOString(),
-        };
-        if (recordHistory) {
-          pushHistory(current, result);
-        }
-        return next;
-      });
+      const current = projectRef.current;
+      const nextBase = typeof updater === "function" ? updater(current) : { ...current, ...updater };
+      const next = {
+        ...nextBase,
+        revision: (current.revision ?? 0) + 1,
+        updatedAt: new Date().toISOString(),
+      };
+      if (recordHistory) {
+        pushHistory(current, resultRef.current);
+      }
+      projectRef.current = next;
+      setProject(next);
     },
-    [pushHistory, result],
+    [pushHistory],
   );
 
   const undo = useCallback(() => {
-    setHistory((h) => {
-      if (!h.past.length) return h;
-      const previous = h.past[h.past.length - 1];
-      setProject(previous.project);
-      setResult(previous.result);
-      showMessage("Undid last change.", "info");
-      return { past: h.past.slice(0, -1), future: [{ project, result }, ...h.future] };
-    });
-  }, [project, result, showMessage]);
+    const h = historyRef.current;
+    if (!h.past.length) return;
+    const previous = h.past[h.past.length - 1];
+    const currentSnap = { project: projectRef.current, result: resultRef.current };
+    const nextHistory = {
+      past: h.past.slice(0, -1),
+      future: [currentSnap, ...h.future],
+    };
+    historyRef.current = nextHistory;
+    projectRef.current = previous.project;
+    resultRef.current = previous.result;
+    setHistory(nextHistory);
+    setProject(previous.project);
+    setResult(previous.result);
+    showMessage("Undid last change.", "info");
+  }, [showMessage]);
 
   const redo = useCallback(() => {
-    setHistory((h) => {
-      if (!h.future.length) return h;
-      const next = h.future[0];
-      setProject(next.project);
-      setResult(next.result);
-      showMessage("Redid change.", "info");
-      return { past: [...h.past, { project, result }], future: h.future.slice(1) };
-    });
-  }, [project, result, showMessage]);
+    const h = historyRef.current;
+    if (!h.future.length) return;
+    const next = h.future[0];
+    const currentSnap = { project: projectRef.current, result: resultRef.current };
+    const nextHistory = {
+      past: [...h.past, currentSnap],
+      future: h.future.slice(1),
+    };
+    historyRef.current = nextHistory;
+    projectRef.current = next.project;
+    resultRef.current = next.result;
+    setHistory(nextHistory);
+    setProject(next.project);
+    setResult(next.result);
+    showMessage("Redid change.", "info");
+  }, [showMessage]);
 
   // Non-passive wheel listener so Ctrl+Wheel / pinch zooms ONLY the sheet canvas, never the web page
   useEffect(() => {
@@ -499,19 +693,40 @@ export default function Workspace() {
     return set;
   }, [result]);
 
+  const collisionItems = useMemo(() => {
+    const errs = result?.validation?.errors || [];
+    const labelForId = (instId) => {
+      const [partId, copy] = String(instId).split(":");
+      const part = project.parts.find((p) => p.id === partId);
+      if (!part) return instId;
+      return copy && (part.quantity || 1) > 1 ? `${part.name} #${copy}` : part.name;
+    };
+    return errs.map((err, idx) => {
+      const match = err.match(/^([^\s]+)/);
+      const primaryId = match ? match[1] : "";
+      // Replace UUID:copy tokens in the error string with human-readable part names
+      const readable = err.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?::\d+)?/gi, (tok) =>
+        labelForId(tok),
+      );
+      return { id: idx, instanceId: primaryId, message: readable };
+    });
+  }, [result, project.parts]);
+
   const appendImportedItems = useCallback(
     (imported, fileName) => {
       const sourceRecord = { ...imported.source, id: crypto.randomUUID() };
+      const stagedItems = imported.items.map((item) => ({ ...item, included: false }));
       commitProject((cur) => ({
         ...cur,
         sources: [...cur.sources, sourceRecord],
-        parts: [...cur.parts, ...imported.items],
+        parts: [...cur.parts, ...stagedItems],
       }));
-      if (imported.items.length) setSelectedId(imported.items[0].id);
+      if (stagedItems.length) setSelectedId(stagedItems[0].id);
+      setActivePanel("parts");
       setResult(null);
       const warnText = imported.warnings?.slice(1).join("\n") || "";
       showMessage(
-        `Imported ${imported.items.length} part(s) from ${fileName}.${warnText ? `\n${warnText}` : ""}`,
+        `Imported ${stagedItems.length} part(s) from ${fileName}. Select parts or click "Include all", then configure Settings to nest.${warnText ? `\n${warnText}` : ""}`,
         warnText ? "warning" : "success",
       );
     },
@@ -746,12 +961,14 @@ export default function Workspace() {
         sheet: project.sheet,
         settings: {
           ...(project.settings || {}),
+          maxSheets: (project.settings?.sheetMode || "auto") === "auto" ? 100 : (project.settings?.maxSheets ?? 1),
           lockedInstances: project.lockedInstances || {},
         },
       });
     } catch {
       const next = nestPolygons(includedParts, project.sheet, {
         ...(project.settings || {}),
+        maxSheets: (project.settings?.sheetMode || "auto") === "auto" ? 100 : (project.settings?.maxSheets ?? 1),
         lockedInstances: project.lockedInstances || {},
       });
       finishWithResult(next);
@@ -781,30 +998,41 @@ export default function Workspace() {
 
   const handleMovePlacement = useCallback(
     (instanceId, nextX, nextY, commit) => {
-      setResult((prev) => {
-        if (!prev?.placements) return prev;
-        if (!commit && !dragStartResultRef.current) {
-          dragStartResultRef.current = prev;
+      const prev = resultRef.current;
+      if (!prev?.placements) return;
+      const curProject = projectRef.current;
+      if (!commit && !dragStartResultRef.current) {
+        dragStartResultRef.current = prev;
+      }
+      if (commit) {
+        const snapshot = dragStartResultRef.current;
+        dragStartResultRef.current = null;
+        if (snapshot) {
+          pushHistory(curProject, snapshot);
         }
-        if (commit) {
-          const snapshot = dragStartResultRef.current || prev;
-          dragStartResultRef.current = null;
-          pushHistory(project, snapshot);
-        }
-        const placements = prev.placements.map((p) => {
-          if (p.instanceId !== instanceId) return p;
-          if (nextX == null || nextY == null) return p;
-          const part = project.parts.find((item) => item.id === p.partId);
-          if (!part) return p;
-          const geom = transformPartPolygon(part, nextX, nextY, p.rotationDeg, p.mirrored);
-          return { ...p, xMm: nextX, yMm: nextY, ...geom };
-        });
-        if (!commit) return { ...prev, placements };
-        const validation = revalidatePlacements(placements, prev.unplaced || [], project);
-        return { ...prev, placements, validation };
+      }
+      const placements = prev.placements.map((p) => {
+        if (p.instanceId !== instanceId) return p;
+        if (nextX == null || nextY == null) return p;
+        const part = curProject.parts.find((item) => item.id === p.partId);
+        if (!part) return p;
+        const geom = transformPartPolygon(part, nextX, nextY, p.rotationDeg, p.mirrored);
+        return { ...p, xMm: nextX, yMm: nextY, ...geom };
       });
+      if (!commit) {
+        const nextResult = { ...prev, placements };
+        resultRef.current = nextResult;
+        setResult(nextResult);
+        return;
+      }
+      const validation = revalidatePlacements(placements, prev.unplaced || [], curProject);
+      setCollisionDismissed(false);
+      if (validation.passed) showMessage("");
+      const nextResult = { ...prev, placements, validation };
+      resultRef.current = nextResult;
+      setResult(nextResult);
     },
-    [project, pushHistory, revalidatePlacements],
+    [pushHistory, revalidatePlacements, showMessage],
   );
 
   const toggleLockAll = useCallback(() => {
@@ -832,8 +1060,9 @@ export default function Workspace() {
 
   const updateKeepOutRect = useCallback(
     (keepOutId, x, y, w, h, commit = true) => {
+      const curProject = projectRef.current;
       if (!commit && !keepOutDragStartRef.current) {
-        keepOutDragStartRef.current = project;
+        keepOutDragStartRef.current = curProject;
       }
       const updater = (cur) => ({
         ...cur,
@@ -842,39 +1071,51 @@ export default function Workspace() {
           keepOuts: (cur.sheet.keepOuts || []).map((ko) => {
             if (ko.id !== keepOutId) return ko;
             if (x == null || y == null || w == null || h == null) return ko;
-            const safeW = Math.max(5, w);
-            const safeH = Math.max(5, h);
+            const sheetW = cur.sheet.widthMm || 100;
+            const sheetH = cur.sheet.heightMm || 100;
+            const safeW = Math.min(sheetW, Math.max(5, w));
+            const safeH = Math.min(sheetH, Math.max(5, h));
+            const cx = Math.max(0, Math.min(sheetW - safeW, x));
+            const cy = Math.max(0, Math.min(sheetH - safeH, y));
             return {
               ...ko,
               points: [
-                { x, y },
-                { x: x + safeW, y },
-                { x: x + safeW, y: y + safeH },
-                { x, y: y + safeH },
+                { x: cx, y: cy },
+                { x: cx + safeW, y: cy },
+                { x: cx + safeW, y: cy + safeH },
+                { x: cx, y: cy + safeH },
               ],
             };
           }),
         },
       });
       if (commit) {
-        const snap = keepOutDragStartRef.current || project;
+        const snap = keepOutDragStartRef.current || curProject;
         keepOutDragStartRef.current = null;
-        pushHistory(snap, result);
-        setProject((cur) => ({
-          ...updater(cur),
-          revision: (cur.revision ?? 0) + 1,
+        pushHistory(snap, resultRef.current);
+        const nextProject = {
+          ...updater(curProject),
+          revision: (curProject.revision ?? 0) + 1,
           updatedAt: new Date().toISOString(),
-        }));
-        setResult((prev) =>
-          prev?.placements
-            ? { ...prev, validation: revalidatePlacements(prev.placements, prev.unplaced || [], project) }
-            : prev,
-        );
+        };
+        projectRef.current = nextProject;
+        setProject(nextProject);
+        const prevResult = resultRef.current;
+        if (prevResult?.placements) {
+          const validation = revalidatePlacements(prevResult.placements, prevResult.unplaced || [], nextProject);
+          setCollisionDismissed(false);
+          if (validation.passed) showMessage("");
+          const nextResult = { ...prevResult, validation };
+          resultRef.current = nextResult;
+          setResult(nextResult);
+        }
       } else {
-        setProject(updater);
+        const nextProject = updater(curProject);
+        projectRef.current = nextProject;
+        setProject(nextProject);
       }
     },
-    [project, pushHistory, result, revalidatePlacements],
+    [pushHistory, revalidatePlacements, showMessage],
   );
 
   const transformSelectedPlacement = useCallback(
@@ -924,16 +1165,20 @@ export default function Workspace() {
       const nextY = target.yMm + dy;
       const geom = transformPartPolygon(part, nextX, nextY, nextRot, nextMirror);
 
-      pushHistory(project, result);
-      setResult((prev) => {
-        const placements = prev.placements.map((p) =>
-          p.instanceId === target.instanceId
-            ? { ...p, xMm: nextX, yMm: nextY, rotationDeg: nextRot, mirrored: nextMirror, ...geom }
-            : p,
-        );
-        const validation = revalidatePlacements(placements, prev.unplaced || [], project);
-        return { ...prev, placements, validation };
-      });
+      const curResult = resultRef.current;
+      const curProject = projectRef.current;
+      pushHistory(curProject, curResult);
+      const placements = curResult.placements.map((p) =>
+        p.instanceId === target.instanceId
+          ? { ...p, xMm: nextX, yMm: nextY, rotationDeg: nextRot, mirrored: nextMirror, ...geom }
+          : p,
+      );
+      const validation = revalidatePlacements(placements, curResult.unplaced || [], curProject);
+      setCollisionDismissed(false);
+      if (validation.passed) showMessage("");
+      const nextResult = { ...curResult, placements, validation };
+      resultRef.current = nextResult;
+      setResult(nextResult);
     },
     [selectedInstanceId, result, project, commitProject, pushHistory, revalidatePlacements, showMessage],
   );
@@ -1129,6 +1374,31 @@ export default function Workspace() {
     setResult(null);
   }
 
+  function applyBulkQuantity(mode = "set") {
+    const qty = Math.max(1, Math.min(500, Math.round(Number(bulkQty) || 1)));
+    setBulkQty(qty);
+    const applyToSelectedOnly = includedCount > 0;
+    const targetCount = applyToSelectedOnly ? includedCount : project.parts.length;
+    if (!targetCount) return;
+    commitProject((cur) => ({
+      ...cur,
+      parts: cur.parts.map((part) => {
+        if (applyToSelectedOnly && part.included === false) return part;
+        const nextQty =
+          mode === "multiply" ? Math.min(500, Math.max(1, (part.quantity || 1) * qty)) : qty;
+        return { ...part, quantity: nextQty };
+      }),
+    }));
+    setResult(null);
+    const scopeLabel = applyToSelectedOnly ? `${targetCount} selected part(s)` : `all ${targetCount} part(s)`;
+    showMessage(
+      mode === "multiply"
+        ? `Multiplied quantity by ${qty}× for ${scopeLabel}.`
+        : `Set quantity to ${qty} for ${scopeLabel}.`,
+      "success",
+    );
+  }
+
   function duplicatePart(part) {
     const copy = {
       ...part,
@@ -1196,55 +1466,21 @@ export default function Workspace() {
 
   return (
     <main className="phase2-app">
-      <header className="phase2-topbar">
-        <Link className="phase2-brand" href="/" aria-label="DottNest home">
-          <span className="phase2-brand-mark">D</span>
-          <span>DottNest</span>
-        </Link>
-        <span className="phase2-divider" />
-        <label className="phase2-project-name">
-          {project.name}
-          <span className="phase2-local">
-            <HardDrive size={13} /> IndexedDB Local
-          </span>
-        </label>
-        <div className="phase2-top-actions">
-          <button
-            className={`phase2-button phase2-quiet ${settingsOpen ? "phase2-selected" : ""}`}
-            onClick={() => setSettingsOpen((v) => !v)}
-            title="Nesting configuration"
-          >
-            <Settings size={15} /> Settings
-          </button>
-          <button
-            className="phase2-button phase2-quiet"
-            onClick={() => setShortcutsOpen(true)}
-            title="Keyboard shortcuts (?)"
-          >
-            <HelpCircle size={15} /> Shortcuts
-          </button>
-          <button
-            className="phase2-button phase2-quiet"
-            onClick={() =>
-              downloadText(`${project.name || "dott-nest"}.dottnest`, serializeProject(project), "application/json")
-            }
-          >
-            <Save size={15} /> Save .dottnest
-          </button>
-          <button className="phase2-button phase2-quiet" onClick={resetProject}>
-            <FilePlus2 size={15} /> New
-          </button>
-          <button
-            className="phase2-button phase2-primary"
-            onClick={() => setExportModalOpen(true)}
-            disabled={!result?.placements?.length}
-          >
-            <Download size={15} /> Export
-          </button>
-        </div>
-      </header>
-
       <nav className="phase2-toolbar" aria-label="Workspace tools">
+        <Link className="phase2-button phase2-quiet" href="/" title="Back to home">
+          <ArrowLeft size={15} /> Back
+        </Link>
+        <svg width="28" height="24" viewBox="0 0 100 84" aria-label="DottNest" style={{ flex: "none" }}>
+          <path
+            d="M4 6 C4 4 6 2 8 2 H40 C42 2 44 3 45 5 L61 28 C62 30 61 32 59 33 L55 36 C53 37 51 36 50 34 L36 16 H20 V68 H35 L46 54 C47 52 49 52 51 54 L56 59 C58 61 58 63 56 65 L43 80 C41 82 39 82 37 82 H8 C6 82 4 80 4 78 Z"
+            fill="#66e5b8"
+          />
+          <path
+            d="M66 44 C66 42 68 41 70 43 L80 55 V6 C80 4 82 2 84 2 H94 C96 2 98 4 98 6 V78 C98 80 96 82 94 82 H83 C81 82 79 81 78 79 L66 64 Z"
+            fill="#66e5b8"
+          />
+        </svg>
+        <span className="phase2-divider" />
         <button className="phase2-button phase2-import" onClick={() => fileInputRef.current?.click()} disabled={busy}>
           <FileUp size={16} /> {busy ? "Working…" : "Import SVG / DXF / PDF / Image"}
         </button>
@@ -1283,146 +1519,447 @@ export default function Workspace() {
             {result.placements.every((p) => p.locked) ? "Unlock all" : "Lock all"}
           </button>
         )}
-        {selectedInstanceId && (
-          <>
-            <span className="phase2-divider" />
-            <button
-              className="phase2-button phase2-quiet"
-              onClick={() => transformSelectedPlacement(90)}
-              title="Rotate 90° (R)"
-            >
-              <RotateCw size={14} /> 90°
-            </button>
-            <button
-              className="phase2-button phase2-quiet"
-              onClick={() => transformSelectedPlacement(0, false, true)}
-              title="Toggle Lock (L)"
-            >
-              {result?.placements?.find((p) => p.instanceId === selectedInstanceId)?.locked ? (
-                <Unlock size={14} />
-              ) : (
-                <Lock size={14} />
-              )}
-              Lock
-            </button>
-          </>
-        )}
         <span className="phase2-toolbar-note">
-          <ShieldCheck size={14} /> True-shape NFP engine · Worker ready
+          <ShieldCheck size={14} /> Precision Vector Engine
         </span>
       </nav>
 
-      {message && (
-        <div className={`phase2-feedback phase2-feedback-${messageKind}`} role={messageKind === "error" ? "alert" : "status"}>
-          <span className="phase2-feedback-copy">{message}</span>
-          <button className="phase2-feedback-dismiss" onClick={() => showMessage("")} aria-label="Dismiss message">
-            ×
-          </button>
+      {toasts.length > 0 && (
+        <div className="phase2-toast-stack" aria-label="Notifications">
+          {toasts.map((toast) => {
+            const ToastIcon =
+              toast.kind === "error"
+                ? ShieldAlert
+                : toast.kind === "warning"
+                  ? AlertTriangle
+                  : toast.kind === "success"
+                    ? CheckCircle2
+                    : Info;
+            const toastTitle =
+              toast.kind === "error"
+                ? "Error"
+                : toast.kind === "warning"
+                  ? "Warning"
+                  : toast.kind === "success"
+                    ? "Success"
+                    : "Notice";
+            return (
+              <div
+                key={toast.id}
+                className={`phase2-toast phase2-toast-${toast.kind}`}
+                role={toast.kind === "error" ? "alert" : "status"}
+                aria-live={toast.kind === "error" ? "assertive" : "polite"}
+                onMouseEnter={() => pauseToastDismiss(toast.id)}
+                onMouseLeave={() => scheduleToastDismiss(toast.id, toast.kind)}
+              >
+                <span className="phase2-toast-icon" aria-hidden="true">
+                  <ToastIcon size={16} />
+                </span>
+                <div className="phase2-toast-body">
+                  <strong>{toastTitle}</strong>
+                  <p>{toast.text}</p>
+                </div>
+                <button
+                  type="button"
+                  className="phase2-toast-dismiss"
+                  onClick={() => dismissToast(toast.id)}
+                  aria-label="Dismiss notification"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 
-      {settingsOpen ? (
-        <section className="phase2-settings-page" aria-label="Nesting configuration">
-          <div className="phase2-settings-container">
-            <div className="phase2-settings-head">
-              <h1>Nesting configuration</h1>
-              <button className="phase2-button phase2-quiet" onClick={() => setSettingsOpen(false)}>
-                <ArrowLeft size={14} /> Back to workspace
-              </button>
-            </div>
+      <section
+        className="phase2-workspace-rail"
+        style={{
+          "--left-sidebar-w": `${leftSidebarW}px`,
+        }}
+      >
+        <aside className="phase2-rail" aria-label="Workspace navigation">
+          <button
+            className={`phase2-rail-btn ${activePanel === "parts" ? "is-active" : ""}`}
+            onClick={() => setActivePanel("parts")}
+            title="Parts list"
+            aria-label="Parts list"
+          >
+            <Shapes size={18} />
+            <span>Parts</span>
+            {project.parts.length > 0 && <span className="phase2-rail-badge">{project.parts.length}</span>}
+          </button>
+          <button
+            className={`phase2-rail-btn ${activePanel === "settings" ? "is-active" : ""}`}
+            onClick={() => setActivePanel("settings")}
+            title="All Nesting Settings"
+            aria-label="All Nesting Settings"
+          >
+            <SlidersHorizontal size={18} />
+            <span>Settings</span>
+          </button>
+          <button
+            className="phase2-rail-btn"
+            onClick={() => {
+              addKeepOutRect();
+              setActivePanel("settings");
+            }}
+            title="Add Keep-out Zone"
+            aria-label="Add Keep-out Zone"
+          >
+            <SquareDashedBottom size={18} />
+            <span>Keep-out</span>
+          </button>
+          <div className="phase2-rail-spacer" />
+          <button
+            className="phase2-rail-btn"
+            onClick={() => setShortcutsOpen(true)}
+            title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
+          >
+            <HelpCircle size={18} />
+            <span>Shortcuts</span>
+          </button>
+          <button
+            className="phase2-rail-btn"
+            onClick={() =>
+              downloadText(`${project.name || "dott-nest"}.dottnest`, serializeProject(project), "application/json")
+            }
+            title="Save .dottnest backup"
+            aria-label="Save project backup"
+          >
+            <Save size={18} />
+            <span>Backup</span>
+          </button>
+          <button
+            className="phase2-rail-btn"
+            onClick={() => setExportModalOpen(true)}
+            disabled={!result?.placements?.length}
+            title="Export layout"
+            aria-label="Export layout"
+          >
+            <Download size={18} />
+            <span>Export</span>
+          </button>
+        </aside>
 
-            <div className="phase2-settings-group">
-              <h2>Nesting configuration</h2>
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Display units</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12 }}>
-                      <input
-                        type="radio"
-                        name="displayUnit"
-                        checked={(project.settings?.displayUnit || "mm") === "in"}
-                        onChange={() =>
-                          commitProject((cur) => ({
-                            ...cur,
-                            settings: { ...cur.settings, displayUnit: "in" },
-                          }))
-                        }
-                      />
-                      inches
-                    </label>
-                    <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12 }}>
-                      <input
-                        type="radio"
-                        name="displayUnit"
-                        checked={(project.settings?.displayUnit || "mm") === "mm"}
-                        onChange={() =>
-                          commitProject((cur) => ({
-                            ...cur,
-                            settings: { ...cur.settings, displayUnit: "mm" },
-                          }))
-                        }
-                      />
-                      mm
-                    </label>
-                  </div>
-                  <p className="phase2-settings-hint">Internal geometry always stays in exact millimetres.</p>
+        <aside className="phase2-parts-panel">
+          {activePanel === "parts" ? (
+            <>
+              <div className="phase2-panel-heading">
+                <div>
+                  <span className="phase2-kicker">IMPORTED PARTS</span>
+                  <h1>
+                    Parts <span>{project.parts.length}</span>
+                  </h1>
                 </div>
+                <button className="phase2-icon-button" onClick={() => fileInputRef.current?.click()} aria-label="Import design">
+                  <FileUp size={16} />
+                </button>
               </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Space between parts</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <input
-                      type="number"
-                      min="0"
-                      step={displayUnit === "in" ? "0.02" : "0.5"}
-                      value={toDisplay(project.sheet.gapMm)}
-                      onChange={(e) => {
-                        const val = Math.max(0, fromDisplay(e.target.value));
+              {project.sources.map((source) => (
+                <div className="phase2-source" key={source.id}>
+                  <span className="phase2-source-dot" />
+                  {source.name}
+                  <small>{source.format.toUpperCase()}</small>
+                </div>
+              ))}
+              {project.parts.length > 0 && (
+                <>
+                  <div className="phase2-list-actions">
+                    <span>{includedCount} selected to nest</span>
+                    <button
+                      onClick={() =>
                         commitProject((cur) => ({
                           ...cur,
-                          sheet: { ...cur.sheet, gapMm: val },
-                          settings: { ...cur.settings, gapMm: val },
-                        }));
-                        setResult(null);
-                      }}
-                    />
-                    <span>{displayUnit}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Curve tolerance</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <input
-                      type="number"
-                      min={displayUnit === "in" ? "0.001" : "0.01"}
-                      max={displayUnit === "in" ? "0.1" : "2"}
-                      step={displayUnit === "in" ? "0.001" : "0.01"}
-                      value={toDisplay(project.settings?.toleranceMm ?? 0.05, displayUnit === "in" ? 4 : 2)}
-                      onChange={(e) => {
-                        const val = Math.max(0.01, Math.min(2, fromDisplay(e.target.value) || 0.05));
+                          parts: cur.parts.map((part) => ({ ...part, included: true })),
+                        }))
+                      }
+                    >
+                      Include all
+                    </button>
+                    <button
+                      onClick={() =>
                         commitProject((cur) => ({
                           ...cur,
-                          settings: { ...cur.settings, toleranceMm: val },
-                        }));
-                      }}
-                    />
-                    <span>{displayUnit}</span>
+                          parts: cur.parts.map((part) => ({ ...part, included: false })),
+                        }))
+                      }
+                    >
+                      Clear
+                    </button>
                   </div>
-                  <p className="phase2-settings-hint">Applies to newly imported curve flattening; exact curves are preserved for export.</p>
+                  <div
+                    className="phase2-bulk-qty"
+                    title={
+                      includedCount > 0
+                        ? `Applies to ${includedCount} selected part(s)`
+                        : "Applies to all parts"
+                    }
+                  >
+                    <span className="phase2-bulk-qty-label">
+                      Sets ({includedCount > 0 ? `${includedCount} sel` : "all"})
+                    </span>
+                    <div className="phase2-bulk-qty-controls">
+                      <input
+                        type="number"
+                        min={1}
+                        max={500}
+                        value={bulkQty}
+                        aria-label="Bulk quantity or set count"
+                        onChange={(e) => setBulkQty(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") applyBulkQuantity("set");
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="phase2-bulk-btn"
+                        onClick={() => applyBulkQuantity("set")}
+                        title="Set quantity of all selected parts to this number"
+                      >
+                        Set all
+                      </button>
+                      <button
+                        type="button"
+                        className="phase2-bulk-btn phase2-bulk-btn-accent"
+                        onClick={() => applyBulkQuantity("multiply")}
+                        title="Multiply each selected part's current quantity by this number (e.g. 30 boxes)"
+                      >
+                        ×{Math.max(1, Math.min(500, Math.round(Number(bulkQty) || 1)))}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+              <div className="phase2-parts-list">
+            {project.parts.map((part) => (
+              <div
+                key={part.id}
+                className={`phase2-part-row ${selectedId === part.id ? "is-selected" : ""}`}
+                onClick={() => setSelectedId(part.id)}
+              >
+                <input
+                  aria-label={`Include ${part.name}`}
+                  type="checkbox"
+                  checked={part.included}
+                  onChange={(event) => updatePart(part.id, { included: event.target.checked })}
+                  onClick={(event) => event.stopPropagation()}
+                />
+                <div className="phase2-part-thumb">
+                  <PolygonPreview
+                    points={part.points}
+                    holes={part.holes}
+                    engravePaths={part.engravePaths}
+                    color={partColorMap.get(part.id)}
+                  />
+                </div>
+                <div className="phase2-part-body">
+                  <div className="phase2-part-top">
+                    <strong title={part.name}>{part.name}</strong>
+                    <span className="phase2-operation">{part.operation}</span>
+                  </div>
+                  <div className="phase2-part-meta">
+                    {toDisplay(part.widthMm, 2)} × {toDisplay(part.heightMm, 2)} {displayUnit}
+                    {part.holes?.length ? ` · ${part.holes.length} hole${part.holes.length > 1 ? "s" : ""}` : ""}
+                  </div>
+                  <div className="phase2-part-actions">
+                    <span className="phase2-quantity" aria-label={`Quantity for ${part.name}`}>
+                      <button
+                        aria-label={`Decrease ${part.name} quantity`}
+                        disabled={(part.quantity || 1) <= 1}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          updatePart(part.id, { quantity: Math.max(1, (part.quantity || 1) - 1) });
+                        }}
+                      >
+                        −
+                      </button>
+                      <span>{part.quantity || 1}</span>
+                      <button
+                        aria-label={`Increase ${part.name} quantity`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          updatePart(part.id, { quantity: Math.min(500, (part.quantity || 1) + 1) });
+                        }}
+                      >
+                        +
+                      </button>
+                    </span>
+                  </div>
                 </div>
               </div>
+            ))}
+            {!project.parts.length && (
+              <div className="phase2-empty-parts">
+                <span className="phase2-empty-icon">
+                  <FileUp size={19} />
+                </span>
+                <strong>No parts loaded</strong>
+                <p>Import an SVG, DXF, PDF, or raster image to begin.</p>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+                  <button className="phase2-button phase2-primary" onClick={() => fileInputRef.current?.click()}>
+                    Choose file
+                  </button>
+                  <button className="phase2-button phase2-quiet" onClick={loadSampleLetters}>
+                    Load sample (A B O)
+                  </button>
+                </div>
+              </div>
+            )}
+              </div>
+              <div className="phase2-nest-action">
+                {includedCount === 0 ? (
+                  <small>Select parts to enable nesting</small>
+                ) : (
+                  <button
+                    className="phase2-button phase2-primary phase2-nest-button"
+                    onClick={() => setActivePanel("settings")}
+                  >
+                    Next: Nesting Settings ({includedCount}) <ArrowRight size={15} />
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="phase2-panel-heading">
+                <div>
+                  <span className="phase2-kicker">ALL SETTINGS</span>
+                  <h2>Sheet, Solver & Export</h2>
+                </div>
+              </div>
+              <div className="phase2-inspector-scroll">
+                <div className="phase2-inspector-section" style={{ borderTop: 0, marginTop: 0 }}>
+                  <div className="phase2-check-row">
+                    <span>Display units</span>
+                    <span style={{ display: "inline-flex", gap: 10, fontSize: 12 }}>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <input
+                          type="radio"
+                          name="sidebarDisplayUnit"
+                          checked={displayUnit === "in"}
+                          onChange={() =>
+                            commitProject((cur) => ({
+                              ...cur,
+                              settings: { ...cur.settings, displayUnit: "in" },
+                            }))
+                          }
+                        />
+                        in
+                      </label>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <input
+                          type="radio"
+                          name="sidebarDisplayUnit"
+                          checked={displayUnit === "mm"}
+                          onChange={() =>
+                            commitProject((cur) => ({
+                              ...cur,
+                              settings: { ...cur.settings, displayUnit: "mm" },
+                            }))
+                          }
+                        />
+                        mm
+                      </label>
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                    {[
+                      ["4×8 ft (Max)", MAX_SHEET_SHORT_MM, MAX_SHEET_LONG_MM],
+                      ["4×4 ft", MAX_SHEET_SHORT_MM, MAX_SHEET_SHORT_MM],
+                      ["2×4 ft", 609.6, MAX_SHEET_SHORT_MM],
+                      ["600×400 mm", 600, 400],
+                    ].map(([label, pw, ph]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className="phase2-button phase2-quiet"
+                        style={{ height: 24, padding: "0 7px", fontSize: 10.5 }}
+                        onClick={() => {
+                          commitProject((cur) => ({
+                            ...cur,
+                            sheet: { ...cur.sheet, widthMm: pw, heightMm: ph },
+                          }));
+                          setResult(null);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="phase2-fields">
+                  {[
+                    {
+                      key: "widthMm",
+                      label: "Sheet width",
+                      tip: { title: "Sheet Width", diagram: "sheetSize", description: "Physical width of your material sheet." },
+                    },
+                    {
+                      key: "heightMm",
+                      label: "Sheet height",
+                      tip: { title: "Sheet Height", diagram: "sheetSize", description: "Physical height of your material sheet." },
+                    },
+                    {
+                      key: "marginMm",
+                      label: "Edge margin",
+                      tip: { title: "Edge Margin", diagram: "margin", description: "Safe border around the sheet edge where no parts are placed." },
+                    },
+                    {
+                      key: "gapMm",
+                      label: "Part gap",
+                      tip: { title: "Part Gap", diagram: "gap", description: "Minimum edge-to-edge clearance between neighboring cut parts." },
+                    },
+                  ].map(({ key, label, tip }) => (
+                    <div className="phase2-field" key={key}>
+                      <span style={{ display: "inline-flex", alignItems: "center" }}>
+                        {label}
+                        <SettingTooltip {...tip} />
+                      </span>
+                      <span className="phase2-input-wrap">
+                        <input
+                          type="number"
+                          min="0"
+                          step={displayUnit === "in" ? "0.05" : "0.5"}
+                          value={toDisplay(project.sheet[key])}
+                          onChange={(event) => {
+                            let val = Math.max(0, fromDisplay(event.target.value));
+                            if (key === "widthMm" && val > MAX_SHEET_SHORT_MM) {
+                              val = MAX_SHEET_SHORT_MM;
+                              showMessage("Maximum sheet width is 4 ft (48 in / 1219.2 mm).", "warning");
+                            } else if (key === "heightMm" && val > MAX_SHEET_LONG_MM) {
+                              val = MAX_SHEET_LONG_MM;
+                              showMessage("Maximum sheet height is 8 ft (96 in / 2438.4 mm).", "warning");
+                            }
+                            commitProject((cur) => ({
+                              ...cur,
+                              sheet: { ...cur.sheet, [key]: val },
+                              settings: key === "gapMm" ? { ...cur.settings, gapMm: val } : cur.settings,
+                            }));
+                            setResult(null);
+                          }}
+                        />
+                        <small>{displayUnit}</small>
+                      </span>
+                    </div>
+                  ))}
+                </div>
 
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Part rotations</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
+                <div className="phase2-inspector-section">
+                  <span className="phase2-kicker">SOLVER & CLEARANCE</span>
+                  <div className="phase2-check-row">
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      Rotation
+                      <SettingTooltip
+                        title="Part Rotations"
+                        diagram="rotation"
+                        description="Allowed rotation angles tested for each part to find tighter interlocking fits."
+                      />
+                    </span>
                     <select
+                      className="phase2-select"
                       value={project.settings?.rotationPolicy || "orthogonal"}
                       onChange={(e) => {
                         commitProject((cur) => ({
@@ -1432,237 +1969,74 @@ export default function Workspace() {
                         setResult(null);
                       }}
                     >
-                      <option value="none">1 orientation (0°)</option>
-                      <option value="orthogonal">4 orientations (90°)</option>
-                      <option value="45deg">8 orientations (45°)</option>
-                      <option value="15deg">24 orientations (15°)</option>
+                      <option value="none">0° only</option>
+                      <option value="orthogonal">0° / 90° / 180° / 270°</option>
+                      <option value="45deg">45° steps</option>
+                      <option value="15deg">15° steps</option>
                     </select>
                   </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Optimization type</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
+                  <div className="phase2-check-row">
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      Budget
+                      <SettingTooltip
+                        title="Optimization Budget"
+                        diagram="budget"
+                        description="How long the genetic NFP search explores tighter layouts before stopping."
+                      />
+                    </span>
                     <select
+                      className="phase2-select"
+                      value={project.settings?.budgetMode || "fast"}
+                      onChange={(e) =>
+                        commitProject((cur) => ({
+                          ...cur,
+                          settings: { ...cur.settings, budgetMode: e.target.value },
+                        }))
+                      }
+                    >
+                      <option value="fast">Fast (5s)</option>
+                      <option value="balanced">Balanced (30s)</option>
+                      <option value="thorough">Thorough (120s)</option>
+                    </select>
+                  </div>
+                  <div className="phase2-check-row">
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      Objective
+                      <SettingTooltip
+                        title="Packing Objective"
+                        diagram="objective"
+                        description="Compact corner packs into the top-left; Strip minimizes occupied feed length."
+                      />
+                    </span>
+                    <select
+                      className="phase2-select"
                       value={project.settings?.objective || "compact"}
-                      onChange={(e) => {
+                      onChange={(e) =>
                         commitProject((cur) => ({
                           ...cur,
                           settings: { ...cur.settings, objective: e.target.value },
-                        }));
-                      }}
-                    >
-                      <option value="compact">Compact corner (2D)</option>
-                      <option value="strip">Gravity / Minimize feed length</option>
-                    </select>
-                  </div>
-                  <p className="phase2-settings-hint">True-shape NFP candidate placement running in a background Web Worker.</p>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Grain direction</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <select
-                      value={project.settings?.grainDirection || "none"}
-                      onChange={(e) => {
-                        commitProject((cur) => ({
-                          ...cur,
-                          settings: { ...cur.settings, grainDirection: e.target.value },
-                        }));
-                        setResult(null);
-                      }}
-                    >
-                      <option value="none">None (free within policy)</option>
-                      <option value="x">Horizontal (0° / 180° only)</option>
-                      <option value="y">Vertical (0° / 180° only)</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="phase2-settings-group">
-              <h2>Material / sheet</h2>
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Sheet width</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <input
-                      type="number"
-                      min={displayUnit === "in" ? "0.5" : "10"}
-                      step={displayUnit === "in" ? "0.1" : "1"}
-                      value={toDisplay(project.sheet.widthMm)}
-                      onChange={(e) => {
-                        commitProject((cur) => ({
-                          ...cur,
-                          sheet: { ...cur.sheet, widthMm: Math.max(10, fromDisplay(e.target.value) || 10) },
-                        }));
-                        setResult(null);
-                      }}
-                    />
-                    <span>{displayUnit}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Sheet height</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <input
-                      type="number"
-                      min={displayUnit === "in" ? "0.5" : "10"}
-                      step={displayUnit === "in" ? "0.1" : "1"}
-                      value={toDisplay(project.sheet.heightMm)}
-                      onChange={(e) => {
-                        commitProject((cur) => ({
-                          ...cur,
-                          sheet: { ...cur.sheet, heightMm: Math.max(10, fromDisplay(e.target.value) || 10) },
-                        }));
-                        setResult(null);
-                      }}
-                    />
-                    <span>{displayUnit}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Edge margin</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <input
-                      type="number"
-                      min="0"
-                      step={displayUnit === "in" ? "0.02" : "0.5"}
-                      value={toDisplay(project.sheet.marginMm)}
-                      onChange={(e) => {
-                        commitProject((cur) => ({
-                          ...cur,
-                          sheet: { ...cur.sheet, marginMm: Math.max(0, fromDisplay(e.target.value)) },
-                        }));
-                        setResult(null);
-                      }}
-                    />
-                    <span>{displayUnit}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Number of sheets</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <input
-                      type="number"
-                      min="1"
-                      max="100"
-                      value={project.settings?.maxSheets ?? 10}
-                      onChange={(e) => {
-                        const val = Math.max(1, Math.min(100, Number(e.target.value) || 1));
-                        commitProject((cur) => ({
-                          ...cur,
-                          settings: { ...cur.settings, maxSheets: val },
-                        }));
-                      }}
-                    />
-                  </div>
-                  <p className="phase2-settings-hint">Pieces that do not fit on one sheet continue onto the next sheet.</p>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Show canvas grid</span>
-                <div className="phase2-settings-control">
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 8, paddingTop: 6, fontSize: 12 }}>
-                    <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} />
-                    50 mm sheet reference grid
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div className="phase2-settings-group">
-              <h2>Import / Export</h2>
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">SVG default scale</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <select
-                      value={project.settings?.defaultSvgPpi ?? 96}
-                      onChange={(e) =>
-                        commitProject((cur) => ({
-                          ...cur,
-                          settings: { ...cur.settings, defaultSvgPpi: Number(e.target.value) || 96 },
                         }))
                       }
                     >
-                      <option value={96}>96 px/in (CSS / Inkscape)</option>
-                      <option value={72}>72 pt/in (Illustrator)</option>
-                      <option value={90}>90 px/in (Legacy Inkscape)</option>
+                      <option value="compact">Compact corner</option>
+                      <option value="strip">Minimize feed length</option>
                     </select>
                   </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Endpoint stitch tolerance</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <input
-                      type="number"
-                      min={displayUnit === "in" ? "0.001" : "0.01"}
-                      max={displayUnit === "in" ? "0.1" : "2"}
-                      step={displayUnit === "in" ? "0.001" : "0.01"}
-                      value={toDisplay(project.settings?.stitchToleranceMm ?? 0.05, displayUnit === "in" ? 4 : 2)}
-                      onChange={(e) =>
-                        commitProject((cur) => ({
-                          ...cur,
-                          settings: { ...cur.settings, stitchToleranceMm: Math.max(0.01, fromDisplay(e.target.value) || 0.05) },
-                        }))
-                      }
-                    />
-                    <span>{displayUnit}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">DXF export units</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
-                    <select
-                      value={project.settings?.dxfExportUnit || "mm"}
-                      onChange={(e) =>
-                        commitProject((cur) => ({
-                          ...cur,
-                          settings: { ...cur.settings, dxfExportUnit: e.target.value },
-                        }))
-                      }
-                    >
-                      <option value="mm">Millimetres (mm)</option>
-                      <option value="in">Inches (in)</option>
-                      <option value="cm">Centimetres (cm)</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="phase2-settings-group">
-              <h2>Laser & clearance options</h2>
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Kerf width (conservative)</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
+                  <div className="phase2-check-row">
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      Kerf ({displayUnit})
+                      <SettingTooltip
+                        title="Conservative Kerf Clearance"
+                        diagram="kerf"
+                        description="Adds laser beam width to nesting spacing without modifying exported vector outlines."
+                      />
+                    </span>
                     <input
                       type="number"
                       min="0"
                       step={displayUnit === "in" ? "0.002" : "0.05"}
+                      style={{ width: 76 }}
+                      className="phase2-select"
                       value={toDisplay(project.settings?.kerfMm ?? 0, displayUnit === "in" ? 4 : 2)}
                       onChange={(e) => {
                         const kerfMm = Math.max(0, fromDisplay(e.target.value));
@@ -1677,16 +2051,16 @@ export default function Workspace() {
                         setResult(null);
                       }}
                     />
-                    <span>{displayUnit}</span>
                   </div>
-                  <p className="phase2-settings-hint">Adds conservative clearance during nesting without modifying original export outlines.</p>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Hole & mirror options</span>
-                <div className="phase2-settings-control" style={{ gap: 6, paddingTop: 4 }}>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12 }}>
+                  <div className="phase2-check-row">
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      Allow hole packing
+                      <SettingTooltip
+                        title="Hole Packing"
+                        diagram="holePacking"
+                        description="Allows smaller parts to nest inside large enclosed cutouts (cut inner parts first)."
+                      />
+                    </span>
                     <input
                       type="checkbox"
                       checked={Boolean(project.settings?.holePacking)}
@@ -1698,9 +2072,16 @@ export default function Workspace() {
                         setResult(null);
                       }}
                     />
-                    Allow nesting smaller parts inside enclosed holes
-                  </label>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12 }}>
+                  </div>
+                  <div className="phase2-check-row">
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      Allow mirroring
+                      <SettingTooltip
+                        title="Horizontal Mirroring"
+                        diagram="mirror"
+                        description="Allows flipping parts horizontally when asymmetric shapes pack tighter mirrored."
+                      />
+                    </span>
                     <input
                       type="checkbox"
                       checked={Boolean(project.settings?.allowMirror)}
@@ -1712,43 +2093,149 @@ export default function Workspace() {
                         setResult(null);
                       }}
                     />
-                    Allow horizontal mirroring
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div className="phase2-settings-group">
-              <h2>Meta-heuristic fine tuning</h2>
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Time budget</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
+                  </div>
+                  <div className="phase2-check-row">
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      Grain direction
+                      <SettingTooltip
+                        title="Material Grain"
+                        diagram="grain"
+                        description="Restricts rotation to 0° / 180° for wood grain or brushed metal."
+                      />
+                    </span>
                     <select
-                      value={project.settings?.budgetMode || "fast"}
+                      className="phase2-select"
+                      value={project.settings?.grainDirection || "none"}
+                      onChange={(e) => {
+                        commitProject((cur) => ({
+                          ...cur,
+                          settings: { ...cur.settings, grainDirection: e.target.value },
+                        }));
+                        setResult(null);
+                      }}
+                    >
+                      <option value="none">None</option>
+                      <option value="x">Horizontal (0°/180°)</option>
+                      <option value="y">Vertical (0°/180°)</option>
+                    </select>
+                  </div>
+                  <div className="phase2-check-row">
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      Sheet count
+                      <SettingTooltip
+                        title="Sheet Allocation (Auto vs Fixed)"
+                        diagram="maxSheets"
+                        description="Auto adds as many sheets as needed to place every part. Fixed limits nesting to an exact sheet count."
+                      />
+                    </span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      <select
+                        className="phase2-select"
+                        value={project.settings?.sheetMode || "auto"}
+                        onChange={(e) => {
+                          commitProject((cur) => ({
+                            ...cur,
+                            settings: { ...cur.settings, sheetMode: e.target.value },
+                          }));
+                          setResult(null);
+                        }}
+                      >
+                        <option value="auto">Auto (N sheets)</option>
+                        <option value="manual">Fixed limit</option>
+                      </select>
+                      {(project.settings?.sheetMode || "auto") === "manual" && (
+                        <input
+                          type="number"
+                          min="1"
+                          max="100"
+                          style={{ width: 58 }}
+                          className="phase2-select"
+                          value={project.settings?.maxSheets ?? 1}
+                          onChange={(e) => {
+                            commitProject((cur) => ({
+                              ...cur,
+                              settings: {
+                                ...cur.settings,
+                                maxSheets: Math.max(1, Math.min(100, Number(e.target.value) || 1)),
+                              },
+                            }));
+                            setResult(null);
+                          }}
+                        />
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="phase2-inspector-section">
+                  <span className="phase2-kicker">IMPORT, CURVES & GA TUNING</span>
+                  <div className="phase2-check-row">
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      Curve tolerance ({displayUnit})
+                      <SettingTooltip
+                        title="Curve Flattening Tolerance"
+                        diagram="tolerance"
+                        description="Maximum chord deviation for nesting; exact curves are always preserved for export."
+                      />
+                    </span>
+                    <input
+                      type="number"
+                      min={displayUnit === "in" ? "0.001" : "0.01"}
+                      max={displayUnit === "in" ? "0.1" : "2"}
+                      step={displayUnit === "in" ? "0.001" : "0.01"}
+                      style={{ width: 76 }}
+                      className="phase2-select"
+                      value={toDisplay(project.settings?.toleranceMm ?? 0.05, displayUnit === "in" ? 4 : 2)}
                       onChange={(e) =>
                         commitProject((cur) => ({
                           ...cur,
-                          settings: { ...cur.settings, budgetMode: e.target.value },
+                          settings: { ...cur.settings, toleranceMm: Math.max(0.01, Math.min(2, fromDisplay(e.target.value) || 0.05)) },
+                        }))
+                      }
+                    />
+                  </div>
+                  <label className="phase2-check-row">
+                    <span>SVG default PPI</span>
+                    <select
+                      className="phase2-select"
+                      value={project.settings?.defaultSvgPpi ?? 96}
+                      onChange={(e) =>
+                        commitProject((cur) => ({
+                          ...cur,
+                          settings: { ...cur.settings, defaultSvgPpi: Number(e.target.value) || 96 },
                         }))
                       }
                     >
-                      <option value="fast">Fast (5s)</option>
-                      <option value="balanced">Balanced (30s)</option>
-                      <option value="thorough">Thorough (120s)</option>
+                      <option value={96}>96 px/in (CSS)</option>
+                      <option value={72}>72 pt/in (AI)</option>
+                      <option value={90}>90 px/in (Legacy)</option>
                     </select>
-                  </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">GA population</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
+                  </label>
+                  <label className="phase2-check-row">
+                    <span>DXF export units</span>
+                    <select
+                      className="phase2-select"
+                      value={project.settings?.dxfExportUnit || "mm"}
+                      onChange={(e) =>
+                        commitProject((cur) => ({
+                          ...cur,
+                          settings: { ...cur.settings, dxfExportUnit: e.target.value },
+                        }))
+                      }
+                    >
+                      <option value="mm">mm</option>
+                      <option value="in">inches</option>
+                      <option value="cm">cm</option>
+                    </select>
+                  </label>
+                  <label className="phase2-check-row">
+                    <span>GA population</span>
                     <input
                       type="number"
                       min="4"
                       max="40"
+                      style={{ width: 76 }}
+                      className="phase2-select"
                       value={project.settings?.gaPopulation ?? 10}
                       onChange={(e) =>
                         commitProject((cur) => ({
@@ -1757,18 +2244,15 @@ export default function Workspace() {
                         }))
                       }
                     />
-                  </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">GA mutation rate</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
+                  </label>
+                  <label className="phase2-check-row">
+                    <span>GA mutation (%)</span>
                     <input
                       type="number"
                       min="0"
                       max="100"
+                      style={{ width: 76 }}
+                      className="phase2-select"
                       value={project.settings?.gaMutationRate ?? 60}
                       onChange={(e) =>
                         commitProject((cur) => ({
@@ -1777,17 +2261,13 @@ export default function Workspace() {
                         }))
                       }
                     />
-                    <span>%</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="phase2-settings-row">
-                <span className="phase2-settings-label">Random seed</span>
-                <div className="phase2-settings-control">
-                  <div className="phase2-settings-input-line">
+                  </label>
+                  <label className="phase2-check-row">
+                    <span>Random seed</span>
                     <input
                       type="number"
+                      style={{ width: 76 }}
+                      className="phase2-select"
                       value={project.settings?.seed ?? 42}
                       onChange={(e) =>
                         commitProject((cur) => ({
@@ -1796,143 +2276,232 @@ export default function Workspace() {
                         }))
                       }
                     />
-                  </div>
-                  <p className="phase2-settings-hint">Fixed seed produces reproducible placement orderings.</p>
+                  </label>
                 </div>
-              </div>
-            </div>
 
-            <div className="phase2-settings-foot">
-              <span>✓ Settings save automatically on this device (IndexedDB)</span>
-              <button className="phase2-button phase2-primary" onClick={() => setSettingsOpen(false)}>
-                Done
-              </button>
-            </div>
-          </div>
-        </section>
-      ) : (
-      <section
-        className="phase2-workspace"
-        style={{
-          "--left-sidebar-w": `${leftSidebarW}px`,
-          "--right-sidebar-w": `${rightSidebarW}px`,
-        }}
-      >
-        <aside className="phase2-parts-panel">
-          <div className="phase2-panel-heading">
-            <div>
-              <span className="phase2-kicker">PROJECT CONTENTS</span>
-              <h1>
-                Parts <span>{project.parts.length}</span>
-              </h1>
-            </div>
-            <button className="phase2-icon-button" onClick={() => fileInputRef.current?.click()} aria-label="Import design">
-              <FileUp size={16} />
-            </button>
-          </div>
-          {project.sources.map((source) => (
-            <div className="phase2-source" key={source.id}>
-              <span className="phase2-source-dot" />
-              {source.name}
-              <small>{source.format.toUpperCase()}</small>
-            </div>
-          ))}
-          {project.parts.length > 0 && (
-            <div className="phase2-list-actions">
-              <span>{includedCount} included</span>
-              <button
-                onClick={() =>
-                  commitProject((cur) => ({
-                    ...cur,
-                    parts: cur.parts.map((part) => ({ ...part, included: true })),
-                  }))
-                }
-              >
-                Include all
-              </button>
-              <button
-                onClick={() =>
-                  commitProject((cur) => ({
-                    ...cur,
-                    parts: cur.parts.map((part) => ({ ...part, included: false })),
-                  }))
-                }
-              >
-                Clear
-              </button>
-            </div>
+                {selectedPart && (
+                  <section className="phase2-selected-part">
+                    <span className="phase2-kicker">SELECTED PART</span>
+                    <h3>{selectedPart.name}</h3>
+                    <p>
+                      {toDisplay(selectedPart.widthMm, 3)} × {toDisplay(selectedPart.heightMm, 3)} {displayUnit}
+                    </p>
+                    <p>
+                      {(selectedPart.areaMm2 / (unitFactor * unitFactor)).toFixed(2)} {displayUnit}² net area
+                    </p>
+                    <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                      <button
+                        className="phase2-button phase2-quiet"
+                        onClick={() =>
+                          updatePart(selectedPart.id, {
+                            operation: selectedPart.operation === "cut" ? "engrave" : "cut",
+                          })
+                        }
+                      >
+                        <SquarePen size={13} /> {selectedPart.operation}
+                      </button>
+                      <button className="phase2-button phase2-quiet" onClick={() => duplicatePart(selectedPart)}>
+                        <Copy size={13} /> Duplicate
+                      </button>
+                      <button className="phase2-button phase2-quiet" onClick={() => deletePart(selectedPart.id)}>
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </section>
+                )}
+
+                {project.sheet.keepOuts?.length > 0 && (
+                  <div className="phase2-inspector-section">
+                    <span className="phase2-kicker">KEEP-OUT ZONES ({project.sheet.keepOuts.length})</span>
+                    {project.sheet.keepOuts.map((ko) => {
+                      const kb = polygonBounds(ko.points);
+                      const kx = kb.minX;
+                      const ky = kb.minY;
+                      const kw = kb.maxX - kb.minX;
+                      const kh = kb.maxY - kb.minY;
+                      const fromRight = Math.max(0, project.sheet.widthMm - kb.maxX);
+                      const fromBottom = Math.max(0, project.sheet.heightMm - kb.maxY);
+                      const stepVal = displayUnit === "in" ? "0.1" : "1";
+                      return (
+                        <div
+                          key={ko.id}
+                          style={{
+                            borderBottom: "1px solid #edf2ef",
+                            paddingBottom: 10,
+                            background: selectedKeepOutId === ko.id ? "#fffbeb" : "transparent",
+                            borderRadius: 6,
+                            padding: selectedKeepOutId === ko.id ? "6px 8px 10px" : "0 0 10px",
+                          }}
+                          onClick={() => setSelectedKeepOutId(ko.id)}
+                        >
+                          <div className="phase2-check-row">
+                            <strong>{ko.name}</strong>
+                            <button
+                              className="phase2-button phase2-quiet"
+                              style={{ height: 24, padding: "0 8px" }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                commitProject((cur) => ({
+                                  ...cur,
+                                  sheet: {
+                                    ...cur.sheet,
+                                    keepOuts: cur.sheet.keepOuts.filter((k) => k.id !== ko.id),
+                                  },
+                                }));
+                                setResult(null);
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                          <div className="phase2-keepout-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                            <label>
+                              Width ({displayUnit})
+                              <input
+                                type="number"
+                                min="0.1"
+                                step={stepVal}
+                                value={toDisplay(kw)}
+                                onChange={(e) => updateKeepOutRect(ko.id, kx, ky, Math.max(5, fromDisplay(e.target.value)), kh, true)}
+                              />
+                            </label>
+                            <label>
+                              Height ({displayUnit})
+                              <input
+                                type="number"
+                                min="0.1"
+                                step={stepVal}
+                                value={toDisplay(kh)}
+                                onChange={(e) => updateKeepOutRect(ko.id, kx, ky, kw, Math.max(5, fromDisplay(e.target.value)), true)}
+                              />
+                            </label>
+                            <label>
+                              From Left ({displayUnit})
+                              <input
+                                type="number"
+                                min="0"
+                                step={stepVal}
+                                value={toDisplay(kx)}
+                                onChange={(e) => updateKeepOutRect(ko.id, Math.max(0, fromDisplay(e.target.value)), ky, kw, kh, true)}
+                              />
+                            </label>
+                            <label>
+                              From Right ({displayUnit})
+                              <input
+                                type="number"
+                                min="0"
+                                step={stepVal}
+                                value={toDisplay(fromRight)}
+                                onChange={(e) =>
+                                  updateKeepOutRect(
+                                    ko.id,
+                                    Math.max(0, project.sheet.widthMm - kw - fromDisplay(e.target.value)),
+                                    ky,
+                                    kw,
+                                    kh,
+                                    true,
+                                  )
+                                }
+                              />
+                            </label>
+                            <label>
+                              From Top ({displayUnit})
+                              <input
+                                type="number"
+                                min="0"
+                                step={stepVal}
+                                value={toDisplay(ky)}
+                                onChange={(e) => updateKeepOutRect(ko.id, kx, Math.max(0, fromDisplay(e.target.value)), kw, kh, true)}
+                              />
+                            </label>
+                            <label>
+                              From Bottom ({displayUnit})
+                              <input
+                                type="number"
+                                min="0"
+                                step={stepVal}
+                                value={toDisplay(fromBottom)}
+                                onChange={(e) =>
+                                  updateKeepOutRect(
+                                    ko.id,
+                                    kx,
+                                    Math.max(0, project.sheet.heightMm - kh - fromDisplay(e.target.value)),
+                                    kw,
+                                    kh,
+                                    true,
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
+                            {[
+                              ["TL", 0, 0],
+                              ["TR", Math.max(0, project.sheet.widthMm - kw), 0],
+                              ["BL", 0, Math.max(0, project.sheet.heightMm - kh)],
+                              ["BR", Math.max(0, project.sheet.widthMm - kw), Math.max(0, project.sheet.heightMm - kh)],
+                              ["Center", Math.max(0, (project.sheet.widthMm - kw) / 2), Math.max(0, (project.sheet.heightMm - kh) / 2)],
+                            ].map(([lbl, sx, sy]) => (
+                              <button
+                                key={lbl}
+                                type="button"
+                                className="phase2-button phase2-quiet"
+                                style={{ height: 22, padding: "0 6px", fontSize: 10 }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateKeepOutRect(ko.id, sx, sy, kw, kh, true);
+                                }}
+                              >
+                                {lbl}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="phase2-nest-action">
+                <span>
+                  {includedCount} selected · {(project.settings?.sheetMode || "auto") === "auto" ? "Auto sheets" : `Max ${project.settings?.maxSheets ?? 1} sheet(s)`}
+                </span>
+                {nestingJob ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
+                    <div className="phase2-progress-bar">
+                      <div
+                        className="phase2-progress-fill"
+                        style={{
+                          width: `${Math.min(100, Math.max(6, Math.round((nestingJob.evaluations / (nestingJob.maxTrials || 8)) * 100)))}%`,
+                        }}
+                      />
+                    </div>
+                    <small>
+                      Pass {nestingJob.evaluations}/{nestingJob.maxTrials || 8} · {nestingJob.placedCount}/{includedCount} placed · {(nestingJob.elapsedMs / 1000).toFixed(1)}s
+                    </small>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button className="phase2-button phase2-primary" style={{ flex: 1 }} onClick={stopKeepBest}>
+                        Stop (keep best)
+                      </button>
+                      <button className="phase2-button phase2-quiet" onClick={cancelNesting}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    className="phase2-button phase2-primary phase2-nest-button"
+                    onClick={runNesting}
+                    disabled={busy || !includedParts.length}
+                  >
+                    <WandSparkles size={16} />
+                    Start nesting
+                  </button>
+                )}
+              </div>
+            </>
           )}
-          <div className="phase2-parts-list">
-            {project.parts.map((part) => (
-              <div
-                key={part.id}
-                className={`phase2-part-row ${selectedId === part.id ? "is-selected" : ""}`}
-                onClick={() => setSelectedId(part.id)}
-              >
-                <input
-                  aria-label={`Include ${part.name}`}
-                  type="checkbox"
-                  checked={part.included}
-                  onChange={(event) => updatePart(part.id, { included: event.target.checked })}
-                  onClick={(event) => event.stopPropagation()}
-                />
-                <PolygonPreview
-                  points={part.points}
-                  holes={part.holes}
-                  engravePaths={part.engravePaths}
-                  color={partColorMap.get(part.id)}
-                />
-                <span className="phase2-part-detail">
-                  <strong>{part.name}</strong>
-                  <small>
-                    {toDisplay(part.widthMm, 2)} × {toDisplay(part.heightMm, 2)} {displayUnit}
-                    {part.holes?.length ? ` · ${part.holes.length} hole${part.holes.length > 1 ? "s" : ""}` : ""}
-                  </small>
-                </span>
-                <span className="phase2-quantity" aria-label={`Quantity for ${part.name}`}>
-                  <button
-                    aria-label={`Decrease ${part.name} quantity`}
-                    disabled={(part.quantity || 1) <= 1}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      updatePart(part.id, { quantity: Math.max(1, (part.quantity || 1) - 1) });
-                    }}
-                  >
-                    −
-                  </button>
-                  <span>{part.quantity || 1}</span>
-                  <button
-                    aria-label={`Increase ${part.name} quantity`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      updatePart(part.id, { quantity: Math.min(500, (part.quantity || 1) + 1) });
-                    }}
-                  >
-                    +
-                  </button>
-                </span>
-                <span className="phase2-operation">{part.operation}</span>
-              </div>
-            ))}
-            {!project.parts.length && (
-              <div className="phase2-empty-parts">
-                <span className="phase2-empty-icon">
-                  <FileUp size={19} />
-                </span>
-                <strong>Your parts will appear here</strong>
-                <p>Import an SVG, DXF, Vector PDF, or PNG/JPG image to extract individual parts and holes.</p>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-                  <button className="phase2-button phase2-primary" onClick={() => fileInputRef.current?.click()}>
-                    Choose file
-                  </button>
-                  <button className="phase2-button phase2-quiet" onClick={loadSampleLetters}>
-                    Load sample (A B O)
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-          <footer className="phase2-panel-footer">Exact source curves are preserved for export.</footer>
         </aside>
 
         <div
@@ -2026,9 +2595,9 @@ export default function Workspace() {
                 </span>
                 <div className="phase2-nesting-banner-body">
                   <div className="phase2-nesting-banner-top">
-                    <span>Nesting shapes…</span>
+                    <span>Optimizing layout…</span>
                     <small>
-                      {nestingJob.placedCount}/{includedCount} placed · trial {nestingJob.evaluations}/{nestingJob.maxTrials || 8} · {(nestingJob.elapsedMs / 1000).toFixed(1)}s
+                      {nestingJob.placedCount}/{includedCount} placed · {(nestingJob.elapsedMs / 1000).toFixed(1)}s
                     </small>
                   </div>
                   <div className="phase2-progress-bar">
@@ -2047,6 +2616,72 @@ export default function Workspace() {
                   Cancel
                 </button>
               </div>
+            )}
+            {collisionItems.length > 0 && !collisionDismissed && !nestingJob && (
+              <aside className="phase2-collision-panel" role="alert" aria-label="Collision and validation alerts">
+                <div className="phase2-collision-head" style={{ justifyContent: "space-between" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <ShieldAlert size={15} />
+                    <span>Collision Alert ({collisionItems.length})</span>
+                  </span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <button
+                      type="button"
+                      className="phase2-button phase2-quiet"
+                      style={{ height: 22, padding: "0 7px", fontSize: 10.5 }}
+                      title="Re-check layout validation"
+                      onClick={() => {
+                        if (!result?.placements) return;
+                        const fresh = revalidatePlacements(result.placements, result.unplaced || [], project);
+                        setResult((prev) => (prev ? { ...prev, validation: fresh } : prev));
+                        if (fresh.passed) {
+                          setCollisionDismissed(true);
+                          showMessage("Layout validation passed.", "success");
+                        }
+                      }}
+                    >
+                      Re-check
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCollisionDismissed(true)}
+                      aria-label="Dismiss collision alert"
+                      title="Dismiss"
+                      style={{
+                        border: 0,
+                        background: "transparent",
+                        color: "inherit",
+                        cursor: "pointer",
+                        fontSize: 16,
+                        lineHeight: 1,
+                        padding: "0 2px",
+                      }}
+                    >
+                      ×
+                    </button>
+                  </span>
+                </div>
+                <div className="phase2-collision-list">
+                  {collisionItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="phase2-collision-item"
+                      onClick={() => {
+                        if (!item.instanceId) return;
+                        setSelectedInstanceId(item.instanceId);
+                        const p = result?.placements?.find((pl) => pl.instanceId === item.instanceId);
+                        if (p) {
+                          setSelectedId(p.partId);
+                          setActiveSheetIndex(p.sheetIndex ?? 0);
+                        }
+                      }}
+                    >
+                      {item.message}
+                    </button>
+                  ))}
+                </div>
+              </aside>
             )}
             {selectedPlacement && !nestingJob && (
               <div className="phase2-canvas-hud">
@@ -2076,6 +2711,8 @@ export default function Workspace() {
                 placements={result?.placements || []}
                 activeSheetIndex={activeSheetIndex}
                 grid={grid}
+                displayUnit={displayUnit}
+                unitFactor={unitFactor}
                 partColorMap={partColorMap}
                 selectedInstanceId={selectedInstanceId}
                 selectedKeepOutId={selectedKeepOutId}
@@ -2116,326 +2753,87 @@ export default function Workspace() {
                   <WandSparkles size={18} />
                 </span>
                 <div className="phase2-canvas-empty-copy">
-                  <strong>No parts imported yet</strong>
-                  <p>Import an SVG, DXF, PDF, or image to inspect its contours.</p>
+                  <strong>Workspace ready</strong>
+                  <p>Import a design file to inspect contours and start nesting.</p>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="phase2-results-strip">
-            <span>
-              <b>{result?.placements?.length || 0}</b> placed
-            </span>
-            <span>
-              <b>{result?.unplaced?.length || 0}</b> unplaced
-            </span>
-            <span>
-              <b>{(currentSheetMetrics?.usableUtilizationPct || 0).toFixed(1)}%</b> usable
-            </span>
-            <span>
-              <b>{toDisplay(currentSheetMetrics?.occupiedLengthMm || 0, 2)}</b> {displayUnit} feed length
-            </span>
-            {result && (
-              <button onClick={() => setResult(null)}>
-                <RotateCcw size={13} /> Clear
-              </button>
-            )}
-          </div>
         </section>
 
-        <div
-          className={`phase2-resizer ${resizingSide === "right" ? "is-active" : ""}`}
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize settings sidebar"
-          title="Drag to resize · Double-click to reset"
-          onPointerDown={(e) => startResize("right", e.clientX)}
-          onDoubleClick={() => setRightSidebarW(340)}
-        />
-
-        <aside className="phase2-inspector">
-          <div className="phase2-panel-heading">
-            <div>
-              <span className="phase2-kicker">DOCUMENT SETTINGS</span>
-              <h2>Sheet & nesting</h2>
-            </div>
-          </div>
-          <div className="phase2-inspector-scroll">
-          <div className="phase2-fields">
-            {[
-              { key: "widthMm", label: "Sheet width" },
-              { key: "heightMm", label: "Sheet height" },
-              { key: "marginMm", label: "Edge margin" },
-              { key: "gapMm", label: "Part gap" },
-            ].map(({ key, label }) => (
-              <label className="phase2-field" key={key}>
-                <span>{label}</span>
-                <span className="phase2-input-wrap">
-                  <input
-                    type="number"
-                    min="0"
-                    step={displayUnit === "in" ? "0.05" : "0.5"}
-                    value={toDisplay(project.sheet[key])}
-                    onChange={(event) => {
-                      const val = Math.max(0, fromDisplay(event.target.value));
-                      commitProject((cur) => ({
-                        ...cur,
-                        sheet: { ...cur.sheet, [key]: val },
-                        settings: key === "gapMm" ? { ...cur.settings, gapMm: val } : cur.settings,
-                      }));
-                      setResult(null);
-                    }}
-                  />
-                  <small>{displayUnit}</small>
-                </span>
-              </label>
-            ))}
-          </div>
-
-          <div className="phase2-inspector-section">
-            <span className="phase2-kicker">SOLVER & CLEARANCE</span>
-            <label className="phase2-check-row">
-              <span>Rotation</span>
-              <select
-                className="phase2-select"
-                value={project.settings?.rotationPolicy || "orthogonal"}
-                onChange={(e) => {
-                  commitProject((cur) => ({
-                    ...cur,
-                    settings: { ...cur.settings, rotationPolicy: e.target.value },
-                  }));
-                  setResult(null);
-                }}
-              >
-                <option value="none">0° only</option>
-                <option value="orthogonal">0° / 90° / 180° / 270°</option>
-                <option value="45deg">45° steps</option>
-                <option value="15deg">15° steps</option>
-              </select>
-            </label>
-            <label className="phase2-check-row">
-              <span>Budget</span>
-              <select
-                className="phase2-select"
-                value={project.settings?.budgetMode || "fast"}
-                onChange={(e) =>
-                  commitProject((cur) => ({
-                    ...cur,
-                    settings: { ...cur.settings, budgetMode: e.target.value },
-                  }))
-                }
-              >
-                <option value="fast">Fast (5s)</option>
-                <option value="balanced">Balanced (30s)</option>
-                <option value="thorough">Thorough (120s)</option>
-              </select>
-            </label>
-            <label className="phase2-check-row">
-              <span>Objective</span>
-              <select
-                className="phase2-select"
-                value={project.settings?.objective || "compact"}
-                onChange={(e) =>
-                  commitProject((cur) => ({
-                    ...cur,
-                    settings: { ...cur.settings, objective: e.target.value },
-                  }))
-                }
-              >
-                <option value="compact">Compact corner</option>
-                <option value="strip">Minimize feed length</option>
-              </select>
-            </label>
-            <label className="phase2-check-row">
-              <span>Kerf ({displayUnit})</span>
-              <input
-                type="number"
-                min="0"
-                step={displayUnit === "in" ? "0.002" : "0.05"}
-                style={{ width: 76 }}
-                className="phase2-select"
-                value={toDisplay(project.settings?.kerfMm ?? 0, displayUnit === "in" ? 4 : 2)}
-                onChange={(e) => {
-                  const kerfMm = Math.max(0, fromDisplay(e.target.value));
-                  commitProject((cur) => ({
-                    ...cur,
-                    settings: {
-                      ...cur.settings,
-                      kerfMm,
-                      clearanceMode: kerfMm > 0 ? "conservative" : "gap",
-                    },
-                  }));
-                  setResult(null);
-                }}
-              />
-            </label>
-            <label className="phase2-check-row">
-              <span>Allow hole packing</span>
-              <input
-                type="checkbox"
-                checked={Boolean(project.settings?.holePacking)}
-                onChange={(e) => {
-                  commitProject((cur) => ({
-                    ...cur,
-                    settings: { ...cur.settings, holePacking: e.target.checked },
-                  }));
-                  setResult(null);
-                }}
-              />
-            </label>
-            <label className="phase2-check-row">
-              <span>Allow mirroring</span>
-              <input
-                type="checkbox"
-                checked={Boolean(project.settings?.allowMirror)}
-                onChange={(e) => {
-                  commitProject((cur) => ({
-                    ...cur,
-                    settings: { ...cur.settings, allowMirror: e.target.checked },
-                  }));
-                  setResult(null);
-                }}
-              />
-            </label>
-          </div>
-
-          {selectedPart && (
-            <section className="phase2-selected-part">
-              <span className="phase2-kicker">SELECTED PART</span>
-              <h3>{selectedPart.name}</h3>
-              <p>
-                {toDisplay(selectedPart.widthMm, 3)} × {toDisplay(selectedPart.heightMm, 3)} {displayUnit}
-              </p>
-              <p>
-                {(selectedPart.areaMm2 / (unitFactor * unitFactor)).toFixed(2)} {displayUnit}² net area
-              </p>
-              <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-                <button
-                  className="phase2-button phase2-quiet"
-                  onClick={() =>
-                    updatePart(selectedPart.id, {
-                      operation: selectedPart.operation === "cut" ? "engrave" : "cut",
-                    })
-                  }
-                >
-                  <SquarePen size={13} /> {selectedPart.operation}
-                </button>
-                <button className="phase2-button phase2-quiet" onClick={() => duplicatePart(selectedPart)}>
-                  <Copy size={13} /> Duplicate
-                </button>
-                <button className="phase2-button phase2-quiet" onClick={() => deletePart(selectedPart.id)}>
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </section>
-          )}
-
-          {project.sheet.keepOuts?.length > 0 && (
-            <div className="phase2-inspector-section">
-              <span className="phase2-kicker">KEEP-OUT ZONES ({project.sheet.keepOuts.length})</span>
-              {project.sheet.keepOuts.map((ko) => {
-                const kb = polygonBounds(ko.points);
-                const kx = Math.round(kb.minX * 10) / 10;
-                const ky = Math.round(kb.minY * 10) / 10;
-                const kw = Math.round((kb.maxX - kb.minX) * 10) / 10;
-                const kh = Math.round((kb.maxY - kb.minY) * 10) / 10;
-  return (
-                  <div key={ko.id} style={{ borderBottom: "1px solid #edf2ef", paddingBottom: 8 }}>
-                    <div className="phase2-check-row">
-                      <strong>{ko.name}</strong>
-                      <button
-                        className="phase2-button phase2-quiet"
-                        style={{ height: 24, padding: "0 8px" }}
-                        onClick={() => {
-                          commitProject((cur) => ({
-                            ...cur,
-                            sheet: {
-                              ...cur.sheet,
-                              keepOuts: cur.sheet.keepOuts.filter((k) => k.id !== ko.id),
-                            },
-                          }));
-                          setResult(null);
-                        }}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                    <div className="phase2-keepout-grid">
-                      <label>
-                        X
-                        <input type="number" value={kx} onChange={(e) => updateKeepOutRect(ko.id, Number(e.target.value), ky, kw, kh, true)} />
-                      </label>
-                      <label>
-                        Y
-                        <input type="number" value={ky} onChange={(e) => updateKeepOutRect(ko.id, kx, Number(e.target.value), kw, kh, true)} />
-                      </label>
-                      <label>
-                        W
-                        <input type="number" min="5" value={kw} onChange={(e) => updateKeepOutRect(ko.id, kx, ky, Number(e.target.value), kh, true)} />
-                      </label>
-                      <label>
-                        H
-                        <input type="number" min="5" value={kh} onChange={(e) => updateKeepOutRect(ko.id, kx, ky, kw, Number(e.target.value), true)} />
-                      </label>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          </div>
-
-          <div className="phase2-nest-action">
-            <span>
-              {includedCount} requested · seed {project.settings?.seed ?? 42}
-            </span>
-            {nestingJob ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
-                <div className="phase2-progress-bar">
-                  <div
-                    className="phase2-progress-fill"
-                    style={{
-                      width: `${Math.min(100, Math.max(6, Math.round((nestingJob.evaluations / (nestingJob.maxTrials || 8)) * 100)))}%`,
-                    }}
-                  />
-                </div>
-                <small>
-                  Trial {nestingJob.evaluations}/{nestingJob.maxTrials || 8} · {nestingJob.placedCount}/{includedCount} placed · {(nestingJob.elapsedMs / 1000).toFixed(1)}s
-                </small>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <button className="phase2-button phase2-primary" style={{ flex: 1 }} onClick={stopKeepBest}>
-                    Stop (keep best)
-                  </button>
-                  <button className="phase2-button phase2-quiet" onClick={cancelNesting}>
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                className="phase2-button phase2-primary phase2-nest-button"
-                onClick={runNesting}
-                disabled={busy || !includedParts.length}
-              >
-                <WandSparkles size={16} />
-                Start nesting
-              </button>
-            )}
-          </div>
-        </aside>
       </section>
-      )}
 
-      <footer className="phase2-statusbar">
-        <span>
-          <i /> Local-first IndexedDB storage
-        </span>
-        <span>mm · top-left origin · rev {project.revision}</span>
-        <span className="phase2-status-message" role="status">
-          {message}
-        </span>
+      <footer className="phase2-bottombar">
+        <div className="phase2-bottom-metrics">
+          <span>
+            <b>{result?.placements?.length || 0}</b> placed
+          </span>
+          <span>
+            <b>{result?.unplaced?.length || 0}</b> unplaced
+          </span>
+          <span>
+            <b>{(currentSheetMetrics?.usableUtilizationPct || 0).toFixed(1)}%</b> usable
+          </span>
+          <span>
+            Used: <b>{((currentSheetMetrics?.placedNetAreaMm2 || 0) / (unitFactor * unitFactor)).toFixed(displayUnit === "in" ? 2 : 0)}</b> {displayUnit}²
+          </span>
+          <span>
+            Wastage: <b>{((currentSheetMetrics?.unusedGrossAreaMm2 || 0) / (unitFactor * unitFactor)).toFixed(displayUnit === "in" ? 2 : 0)}</b> {displayUnit}² (
+            {(currentSheetMetrics?.grossAreaMm2 ? ((currentSheetMetrics.unusedGrossAreaMm2 / currentSheetMetrics.grossAreaMm2) * 100) : 0).toFixed(1)}%)
+          </span>
+          <span>
+            <b>{toDisplay(currentSheetMetrics?.occupiedLengthMm || 0, 2)}</b> {displayUnit} feed
+          </span>
+          {result && (
+            <button
+              className="phase2-button phase2-quiet"
+              style={{ height: 26, padding: "0 8px", fontSize: 11 }}
+              onClick={() => setResult(null)}
+            >
+              <RotateCcw size={12} /> Clear
+            </button>
+          )}
+        </div>
+        <div className="phase2-bottom-actions">
+          <button
+            className="phase2-button phase2-quiet"
+            onClick={() => setShortcutsOpen(true)}
+            title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
+            style={{ width: 34, padding: 0 }}
+          >
+            <HelpCircle size={15} />
+          </button>
+          <button
+            className={`phase2-button phase2-quiet ${activePanel === "settings" ? "phase2-selected" : ""}`}
+            onClick={() => setActivePanel("settings")}
+            title="All Nesting Settings"
+          >
+            <Settings size={15} /> Settings
+          </button>
+          <button
+            className="phase2-button phase2-quiet"
+            onClick={() =>
+              downloadText(`${project.name || "dott-nest"}.dottnest`, serializeProject(project), "application/json")
+            }
+            title="Download portable .dottnest project backup"
+            aria-label="Download project backup"
+            style={{ width: 34, padding: 0 }}
+          >
+            <Save size={15} />
+          </button>
+          <button className="phase2-button phase2-quiet" onClick={resetProject} title="Start a new project">
+            <FilePlus2 size={15} /> New
+          </button>
+          <button
+            className="phase2-button phase2-primary"
+            onClick={() => setExportModalOpen(true)}
+            disabled={!result?.placements?.length}
+          >
+            <Download size={15} /> Export
+          </button>
+        </div>
       </footer>
 
       {/* Unit Confirmation Modal */}
