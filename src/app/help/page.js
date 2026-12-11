@@ -197,7 +197,7 @@ const sections = [
     id: "contact",
     title: "OneDott & issue reporting",
     aliases: "onedott support bug report contact email instagram",
-    content: `DottNest is developed by ${BRAND.publisherName} (${BRAND.publisherWebsite}). Reach out via ${BRAND.contactEmail} or ${BRAND.instagramHandle} (${BRAND.instagramUrl}).`,
+    content: `DottNest is developed by ${BRAND.publisherName}. Reach out via ${BRAND.contactEmail} or follow ${BRAND.instagramHandle} (${BRAND.instagramUrl}).`,
     bullets: [
       "When reporting an issue, include: file format (SVG/DXF/PDF/raster), sheet & spacing settings, browser/OS version, and exact steps to reproduce.",
       "Do not share sensitive customer design files without permission.",

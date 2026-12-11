@@ -112,7 +112,7 @@ export default function Home() {
     publisher: {
       "@type": "Organization",
       name: BRAND.publisherName,
-      url: BRAND.publisherWebsite,
+      url: BRAND.instagramUrl || BRAND.publisherWebsite,
       sameAs: BRAND.instagramUrl ? [BRAND.instagramUrl] : undefined,
     },
   };
@@ -554,10 +554,9 @@ export default function Home() {
           <div className="dn-onedott-block">
             <div>
               <div className="dn-onedott-lockup">
-                <Image src="/dottnest-logo.png" alt="DottNest" width={32} height={32} />
-                <span style={{ fontWeight: 700, fontSize: 15, color: "#176b50" }}>
-                  {BRAND.productName} × {BRAND.publisherName}
-                </span>
+                <Image src="/dottnest-logo.png" alt="DottNest" width={38} height={38} />
+                <span className="dn-lockup-sep" aria-hidden="true">×</span>
+                <Image src="/onedott-logo.png" alt="OneDott" width={150} height={40} className="dn-onedott-feature-logo" />
               </div>
               <h2>Designed and developed by {BRAND.publisherName}.</h2>
               <p>
@@ -596,11 +595,16 @@ export default function Home() {
               </Link>
               <a
                 className="dn-btn dn-btn-secondary"
-                href={BRAND.publisherWebsite}
+                href={BRAND.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Explore {BRAND.publisherName} <ArrowUpRight size={15} />
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+                {BRAND.instagramHandle} <ArrowUpRight size={15} />
               </a>
             </div>
           </div>

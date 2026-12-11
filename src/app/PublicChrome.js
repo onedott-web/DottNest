@@ -30,12 +30,14 @@ export function PublicHeader({ activeRoute = "/" }) {
             </span>
           </Link>
           <a
-            href={BRAND.publisherWebsite}
+            href={BRAND.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="dn-by-onedott"
+            aria-label="by OneDott on Instagram"
           >
-            by {BRAND.publisherName}
+            <span>by</span>
+            <Image src="/onedott-logo.png" alt="OneDott" width={84} height={22} priority />
           </a>
         </div>
 
@@ -101,12 +103,16 @@ export function PublicFooter() {
             </span>
           </Link>
           <p>True-shape browser vector nesting for laser cutting and CNC sheets.</p>
-          <span className="dn-footer-attrib">
-            A product by{" "}
-            <a href={BRAND.publisherWebsite} target="_blank" rel="noopener noreferrer">
-              {BRAND.publisherName}
-            </a>
-          </span>
+          <a
+            href={BRAND.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="dn-footer-attrib"
+            aria-label="A product by OneDott on Instagram"
+          >
+            <span>A product by</span>
+            <Image src="/onedott-logo.png" alt="OneDott" width={92} height={24} />
+          </a>
         </div>
 
         <div className="dn-footer-col">
@@ -127,17 +133,14 @@ export function PublicFooter() {
 
         <div className="dn-footer-col">
           <b>{BRAND.publisherName}</b>
-          <a href={BRAND.publisherWebsite} target="_blank" rel="noopener noreferrer">
-            onedott.in <ArrowUpRight size={12} />
-          </a>
-          {BRAND.contactEmail && (
-            <a href={`mailto:${BRAND.contactEmail}`}>
-              <Mail size={13} /> {BRAND.contactEmail}
-            </a>
-          )}
           {BRAND.instagramUrl && BRAND.instagramHandle && (
             <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer">
               <InstagramIcon size={13} /> {BRAND.instagramHandle} <ArrowUpRight size={12} />
+            </a>
+          )}
+          {BRAND.contactEmail && (
+            <a href={`mailto:${BRAND.contactEmail}`}>
+              <Mail size={13} /> {BRAND.contactEmail}
             </a>
           )}
         </div>

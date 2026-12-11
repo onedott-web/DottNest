@@ -34,10 +34,6 @@ export const metadata = {
   authors: [{ name: BRAND.publisherName, url: BRAND.publisherWebsite }],
   creator: BRAND.publisherName,
   publisher: BRAND.publisherName,
-  icons: {
-    icon: "/dottnest-logo.png",
-    apple: "/dottnest-logo.png",
-  },
   openGraph: {
     type: "website",
     locale: "en_US",
