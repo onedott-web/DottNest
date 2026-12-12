@@ -9,7 +9,7 @@ export const BRAND = Object.freeze({
   publisherWebsite: "https://onedott.in/",
   contactEmail: "helloonedott@gmail.com",
   instagramHandle: "@onedott.web",
-  instagramUrl: "https://www.instagram.com/onedott.web",
+  instagramUrl: "https://www.instagram.com/onedott.web/",
   siteOrigin: process.env.NEXT_PUBLIC_SITE_ORIGIN || "http://localhost:3000",
   version: "0.1.0",
 });

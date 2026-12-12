@@ -102,23 +102,27 @@
   cursor: not-allowed;
 }
 .phase2-primary {
-  background: #18734f;
-  border-color: #18734f;
-  color: white;
+  background: var(--dn-accent);
+  border-color: var(--dn-accent);
+  color: #252422;
 }
 .phase2-primary:hover {
-  background: #126444;
-  border-color: #126444;
+  background: var(--dn-accent-hover);
+  border-color: var(--dn-accent-hover);
+}
+.phase2-primary:focus-visible {
+  outline: 2px solid #252422;
+  outline-offset: 2px;
 }
 .phase2-import {
-  border-color: #bce4ce;
-  color: #176b49;
-  background: #f3fbf6;
+  border-color: var(--dn-border);
+  color: var(--dn-text);
+  background: var(--dn-surface);
 }
 .phase2-selected {
-  background: #e8f6ee;
-  color: #176b49;
-  border-color: #c9e8d6;
+  background: var(--dn-selection);
+  color: var(--dn-text);
+  border-color: var(--dn-accent);
 }
 .phase2-hidden-input {
   display: none;
@@ -128,8 +132,15 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #5c7666;
+  color: var(--dn-text-muted);
   font-size: 11px;
+}
+.phase2-toolbar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .phase2-toast-stack {
   position: fixed;
@@ -334,22 +345,43 @@
   place-items: center;
   cursor: pointer;
 }
+.phase2-parts-heading {
+  min-height: 0;
+  padding: 12px 16px 10px;
+  border-bottom: 0;
+}
+.phase2-sources-top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 6px;
+}
 .phase2-source {
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 32px;
-  padding: 0 16px;
-  color: #43554a;
-  font-size: 11px;
+  min-height: 20px;
+  padding: 0;
+  color: #403d39;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.phase2-source-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .phase2-source small {
   margin-left: auto;
-  color: #839087;
-  font-size: 9px;
+  flex: none;
+  color: #696259;
+  background: #f2eee5;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
 }
 .phase2-source-dot {
   width: 6px;
@@ -487,17 +519,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--dn-subtle);
+  border-radius: 7px;
+  padding: 4px;
 }
 .phase2-part-thumb svg {
   width: 100%;
   height: 100%;
   display: block;
   overflow: visible;
-  color: #266c4a;
+  color: var(--dn-text-secondary);
 }
 .phase2-part-row path {
-  fill: #5eaa7d;
-  stroke: #1e6644;
+  fill: rgba(64, 61, 57, 0.1);
+  stroke: #403D39;
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
@@ -1070,16 +1105,18 @@
   white-space: nowrap;
 }
 .phase2-sheet-tab.is-active {
-  background: #e8f6ee;
-  border-color: #9dd4b7;
-  color: #166a48;
+  background: var(--dn-selection);
+  border-color: var(--dn-accent);
+  color: var(--dn-text);
+  font-weight: 600;
 }
 .phase2-placement {
   cursor: grab;
   transition: fill .12s, stroke .12s;
 }
 .phase2-placement.is-selected {
-  stroke: #000000 !important;
+  fill: #FFECDF !important;
+  stroke: #FB6107 !important;
   stroke-width: calc(2px / var(--zoom, 1)) !important;
 }
 .phase2-placement.is-locked {
@@ -1433,27 +1470,40 @@
 }
 
 .phase2-bottombar {
-  height: 46px;
+  min-height: 44px;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 0 18px;
-  background: #fff;
-  border-top: 1px solid #e4e9e6;
+  padding: 6px 18px;
+  background: #ffffff;
+  border-top: 1px solid #ccc5b9;
 }
 .phase2-bottom-metrics {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 16px;
-  font-size: 11px;
-  color: #68766e;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 11.5px;
+  color: #696259;
+}
+.phase2-metric-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 18px;
+  border-right: 1px solid #e2dcd0;
   white-space: nowrap;
 }
+.phase2-metric-item:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
 .phase2-bottom-metrics b {
-  color: #1c2b23;
+  color: #252422;
   font-size: 12px;
 }
 .phase2-bottom-actions {
@@ -1686,83 +1736,189 @@
 }
 
 
-/* Multi-Accent Professional CAD/CAM Theme & Smooth Interactions */
+/* Orange & Carbon Workspace Theme — Balanced Light Surfaces + Carbon Black Rail */
+.phase2-app {
+  background: var(--dn-bg);
+  color: var(--dn-text);
+}
+.phase2-topbar,
+.phase2-parts-panel,
+.phase2-inspector,
+.phase2-statusbar,
+.phase2-canvas-header,
+.phase2-modal,
+.phase2-context-bar {
+  background: #ffffff;
+  border-color: var(--dn-border);
+  color: #252422;
+}
+.phase2-panel-heading h1,
+.phase2-panel-heading h2,
+.phase2-part-top strong,
+.phase2-modal-head h2 {
+  color: #252422;
+}
+.phase2-part-meta,
+.phase2-kicker,
+.phase2-field small {
+  color: #696259;
+}
+.phase2-button,
+.phase2-quiet,
+.phase2-icon-button {
+  background: #ffffff;
+  border-color: #ccc5b9;
+  color: #252422;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+.phase2-button:hover:not(:disabled),
+.phase2-quiet:hover:not(:disabled),
+.phase2-icon-button:hover:not(:disabled) {
+  background: #f2eee5;
+  border-color: #9e968b;
+  color: #252422;
+}
+.phase2-primary {
+  background: #fb6107;
+  border-color: #e05300;
+  color: #252422;
+  font-weight: 700;
+}
+.phase2-primary:hover:not(:disabled) {
+  background: #ff7426;
+  border-color: #fb6107;
+  color: #252422;
+  box-shadow: 0 4px 12px rgba(251, 97, 7, 0.25);
+}
 .phase2-rail {
-  background: linear-gradient(180deg, #0f172a 0%, #162033 100%);
-  border-right: 1px solid #1e293b;
-  color: #94a3b8;
+  background: #252422;
+  border-right: 1px solid #403d39;
+  color: #ccc5b9;
 }
 .phase2-rail-btn {
-  color: #94a3b8;
-  transition: background 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.18s ease, transform 0.14s ease, border-color 0.18s ease;
+  color: #ccc5b9;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 .phase2-rail-btn:hover:not(:disabled) {
-  background: rgba(56, 189, 248, 0.12);
-  color: #e2e8f0;
-  transform: translateY(-1px);
+  background: rgba(255, 252, 242, 0.12);
+  color: #fffcf2;
 }
 .phase2-rail-btn.is-active {
-  background: rgba(37, 99, 235, 0.24);
-  border-color: rgba(56, 189, 248, 0.55);
-  color: #38bdf8;
+  background: #fb6107;
+  border-color: #fb6107;
+  color: #252422;
+  font-weight: 700;
+}
+.phase2-rail-btn.is-active:hover:not(:disabled) {
+  background: #ff7426;
+  border-color: #ff7426;
+  color: #252422;
 }
 .phase2-rail-badge {
-  background: #2563eb;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+  background: #fb6107;
+  color: #252422;
 }
 .phase2-import {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1d4ed8;
+  background: #ffecdf;
+  border-color: #fb6107;
+  color: #252422;
+  font-weight: 700;
 }
 .phase2-import:hover:not(:disabled) {
-  background: #dbeafe;
-  border-color: #93c5fd;
+  background: #fb6107;
+  border-color: #e05300;
+  color: #252422;
+  box-shadow: 0 3px 10px rgba(251, 97, 7, 0.22);
 }
 .phase2-canvas-stage {
-  background-color: #eef2f7;
+  background-color: #f2eee5;
   background-image:
-    linear-gradient(to right, rgba(100, 116, 139, 0.12) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(100, 116, 139, 0.12) 1px, transparent 1px);
+    linear-gradient(to right, rgba(105, 98, 89, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(105, 98, 89, 0.12) 1px, transparent 1px);
 }
-.phase2-kicker {
-  color: #475569;
+.phase2-sheet {
+  background: #ffffff;
+  box-shadow: 0 4px 20px rgba(37, 36, 34, 0.08);
 }
 .phase2-part-row {
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  border-color: #e2dcd0;
+  background: #ffffff;
+  color: #252422;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.phase2-part-row:hover {
+  background: #fffcf2;
+  border-color: #ccc5b9;
 }
 .phase2-part-row.is-selected {
-  background: #f8fafc;
-  border-color: #111827;
+  background: #ffecdf;
+  border-color: #fb6107;
+  color: #252422;
 }
 .phase2-part-row input {
-  accent-color: #2563eb;
+  accent-color: #fb6107;
 }
 .phase2-list-actions button {
-  color: #2563eb;
+  color: #a63a00;
   font-weight: 600;
 }
+.phase2-list-actions button:hover {
+  color: #fb6107;
+  text-decoration: underline;
+}
+.phase2-bulk-qty {
+  background: #fffcf2;
+  border-color: #e2dcd0;
+}
+.phase2-bulk-btn-accent {
+  background: #ffecdf;
+  border-color: #fb6107;
+  color: #a63a00;
+}
+.phase2-bulk-btn-accent:hover {
+  background: #fb6107;
+  color: #252422;
+}
 .phase2-source-dot {
-  background: #38bdf8;
+  background: #fb6107;
 }
 .phase2-nesting-banner {
-  border-color: #bfdbfe;
+  border-color: #fb6107;
+  background: #ffffff;
+  color: #252422;
 }
 .phase2-nesting-banner-icon {
-  background: #eff6ff;
-  color: #2563eb;
+  background: #ffecdf;
+  color: #a63a00;
 }
 .phase2-progress-fill {
-  background: linear-gradient(90deg, #2563eb 0%, #10b981 100%);
+  background: linear-gradient(90deg, #fb6107 0%, #ff7426 100%);
 }
 .phase2-tip-card {
-  background: #0f172a;
-  border-color: #334155;
+  background: #252422;
+  border-color: #403d39;
+  color: #fffcf2;
 }
 .phase2-tip-card strong {
-  color: #38bdf8;
+  color: #ff9e64;
 }
 .phase2-tip-diagram {
-  background: #1e293b;
-  border-color: #334155;
+  background: #312e2b;
+  border-color: #403d39;
+}
+.phase2-resizer:hover,
+.phase2-resizer.is-active {
+  background: #fb6107;
+}
+.phase2-toast-info {
+  border-color: #ccc5b9;
+  border-left-color: #fb6107;
+}
+.phase2-toast-info .phase2-toast-icon {
+  background: #ffecdf;
+  color: #a63a00;
+}
+.phase2-toast-error {
+  border-color: #fecaca;
+  border-left-color: #dc2626;
 }

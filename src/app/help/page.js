@@ -1,21 +1,23 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Link2, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Link2, Mail, Search, X } from "lucide-react";
 import { BRAND } from "../../config/brand.js";
 import { PublicFooter, PublicHeader } from "../PublicChrome.js";
 
-const sections = [
+const SECTIONS = [
   {
     id: "quick-start",
+    group: "Getting Started",
     title: "Quick start",
-    aliases: "start workflow import nest export",
+    aliases: "start workflow getting started first project",
     content:
-      "Import a supported vector or raster file, verify physical units and dimensions, include the parts you want to nest, configure your sheet size, margin, and gap, run true-shape NFP nesting, and validate before exporting cut files.",
+      "Follow these six steps to go from a raw vector or raster file to a validated production cut layout:",
     steps: [
       "Import an SVG, DXF, vector PDF, or PNG/JPG image into the workspace.",
-      "Review physical dimensions and confirm units if prompted.",
+      "Review physical dimensions and confirm units if prompted for unitless files.",
       "Include required parts and set quantities or multiply sets.",
       "Configure sheet dimensions (up to 4 × 8 ft), margin, gap, kerf, and keep-outs.",
       "Click Start nesting and monitor progress in the background Web Worker.",
@@ -24,20 +26,27 @@ const sections = [
   },
   {
     id: "import",
-    title: "Importing files",
-    aliases: "svg dxf pdf png jpg raster trace ppi units dottnest",
+    group: "Getting Started",
+    title: "Importing files & format compatibility",
+    aliases: "svg wrong size dxf pdf png jpg raster trace ppi units dottnest formats",
     content:
-      "DottNest parses vector geometry locally in your browser without uploading your files. Unitless SVGs prompt for a physical scale rather than silently guessing.",
+      "DottNest parses vector geometry locally in your browser without uploading files. Unitless SVGs prompt for a physical scale rather than silently guessing.",
+    table: [
+      ["SVG", "Curves, transforms, 96/72/90 PPI selector", "Vector cut / engrave (mm)"],
+      ["DXF", "ASCII LWPOLYLINE bulges, LINE stitching, CIRCLE, ARC, ELLIPSE", "ASCII R2000 (mm, y-up)"],
+      ["Vector PDF", "Vector paths scaled at 72 pt/in", "Vector PDF (72 pt/in)"],
+      ["PNG / JPG", "Binary contour trace (threshold, invert, target width)", "Watermarked preview only"],
+      [".dottnest", "Restore project (schema v2)", "Portable project backup"],
+      ["ZIP / Reports", "—", "Multi-sheet ZIP, JSON & CSV"],
+    ],
     bullets: [
-      "SVG: Preserves cubic/quadratic Bezier curves, transforms, viewBox, and physical units (mm, cm, in, pt, pc, px). Choose CSS PPI (96 CSS, 72 Illustrator, 90 legacy Inkscape) when importing pixel-sized SVGs.",
-      "DXF: Parses ASCII DXF 2D entities including LWPOLYLINE (with arc bulges), POLYLINE, LINE stitching (configurable stitch tolerance), CIRCLE, ARC, and ELLIPSE.",
-      "Vector PDF: Extracts vector paths scaled at 72 pt/in to millimetres.",
-      "PNG / JPG: Binary contour tracing with adjustable threshold, invert toggle, color channel selection, and required physical target width in mm.",
-      ".dottnest: Restores schema v2 project files including parts, sheet configuration, keep-outs, and locks.",
+      "Native CDR, AI, and EPS files are not advertised as supported — export to SVG, ASCII DXF, or vector PDF from your design tool first.",
+      "Choose CSS PPI (96 CSS, 72 Illustrator, 90 legacy Inkscape) when importing pixel-sized SVGs.",
     ],
   },
   {
     id: "parts",
+    group: "Getting Started",
     title: "Parts list & overrides",
     aliases: "thumbnails holes islands cut engrave quantity duplicate delete",
     content:
@@ -50,8 +59,9 @@ const sections = [
   },
   {
     id: "sets",
+    group: "Getting Started",
     title: "Bulk Sets & kit multiplier",
-    aliases: "sets multiply boxes kits set all",
+    aliases: "sets multiply boxes kits set all quantities",
     content:
       "The Sets bar below Include all / Clear lets you scale quantities across multiple parts in a single undoable step.",
     bullets: [
@@ -62,8 +72,9 @@ const sections = [
   },
   {
     id: "sheets",
+    group: "Sheet & Nesting",
     title: "Sheets, units & keep-outs",
-    aliases: "4x8 feet mm inches margin auto manual max sheets keepout",
+    aliases: "4x8 feet mm inches margin auto manual max sheets keepout parts not fitting",
     content:
       "Internal geometry is stored in millimetres while display units convert seamlessly between mm and inches.",
     bullets: [
@@ -75,6 +86,7 @@ const sections = [
   },
   {
     id: "spacing",
+    group: "Sheet & Nesting",
     title: "Margin, part gap & kerf",
     aliases: "clearance conservative double compensation",
     content:
@@ -89,6 +101,7 @@ const sections = [
   },
   {
     id: "nesting",
+    group: "Sheet & Nesting",
     title: "Nesting engine & search budgets",
     aliases: "nfp ga rotation grain mirror hole packing fast balanced thorough strip compact",
     content:
@@ -103,21 +116,23 @@ const sections = [
   },
   {
     id: "canvas",
+    group: "Sheet & Nesting",
     title: "Canvas editing & locking",
     aliases: "pan zoom drag context toolbar right click lock undo redo",
     content:
       "Inspect and adjust any nested placement directly on the interactive sheet canvas.",
     bullets: [
       "Zoom 50%–1600% inside the canvas stage (Ctrl/scroll zooms only the sheet, never the browser page) plus Fit-to-view.",
-      "Left-click to select and drag parts; right-click a part to open its contextual Rotate/Mirror/Lock/Inspect bar (right-clicking empty canvas keeps the browser menu).",
+      "Left-click to select and drag parts; right-click a part to open its contextual Rotate/Mirror/Lock bar (right-clicking empty canvas keeps the browser menu).",
       "Lock individual parts (L) or Lock All so fixed placements stay put on subsequent nesting runs.",
       "Undo / Redo supports up to 25 history snapshots.",
     ],
   },
   {
     id: "validation",
+    group: "Validation & Export",
     title: "Validation & collision alerts",
-    aliases: "collision overlap bounds margin re-check dismiss",
+    aliases: "export blocked collision overlap bounds margin re-check dismiss",
     content:
       "An independent layout validator checks every sheet for out-of-bounds geometry, margin violations, keep-out overlaps, part-to-part collisions, and stale or unplaced states.",
     warning:
@@ -125,8 +140,9 @@ const sections = [
   },
   {
     id: "export",
+    group: "Validation & Export",
     title: "Exporting cut files & reports",
-    aliases: "svg dxf pdf zip json csv png jpg dpi",
+    aliases: "export blocked svg dxf pdf zip json csv png jpg dpi",
     content:
       "Production exports unlock once layout validation passes for the current revision.",
     bullets: [
@@ -140,8 +156,9 @@ const sections = [
   },
   {
     id: "projects",
+    group: "Validation & Export",
     title: "Local storage & backups",
-    aliases: "indexeddb autosave resume backup clear data",
+    aliases: "indexeddb autosave resume backup clear data project disappeared",
     content:
       "Active projects autosave locally to IndexedDB in your browser and can be resumed from the homepage or exported anytime via Backup (.dottnest).",
     warning:
@@ -149,6 +166,7 @@ const sections = [
   },
   {
     id: "shortcuts",
+    group: "Reference & Support",
     title: "Keyboard & mouse shortcuts",
     aliases: "keys hotkeys ctrl z y s e enter r m l arrows",
     content:
@@ -168,25 +186,48 @@ const sections = [
   },
   {
     id: "troubleshooting",
+    group: "Reference & Support",
     title: "Troubleshooting",
-    aliases: "wrong size missing paths oversized collision slow export disabled",
-    content: "Common issues and how to resolve them quickly:",
-    bullets: [
-      "Wrong imported dimensions: Verify source physical units, confirm PPI for px SVGs, toggle mm/in display units, and compare a known length before nesting.",
-      "Parts not fitting: Check the 4 × 8 ft max sheet size, margin, gap, keep-outs, and rotation restrictions; enable Auto multi-sheet or adjust quantities. DottNest never auto-scales parts.",
-      "Layout collision: Move or rotate colliding parts, review the highlighted violation, and click Re-check. Dismissing the alert does not fix geometry.",
-      "Slow search: Switch to Fast budget or fewer rotation angles (e.g. Orthogonal); Cancel restores your previous layout.",
-      "Export disabled: Resolve validation errors, stale revision, or unplaced conditions first.",
-      "Raster trace missing holes: Adjust threshold and invert options, and confirm target physical width.",
-      "Project missing: Verify you are on the same browser, profile, and site origin, or reopen a saved .dottnest backup.",
+    aliases: "svg wrong size export blocked parts not fitting project disappeared collision slow",
+    content: "Start each issue with the practical check listed first:",
+    trouble: [
+      [
+        "Wrong SVG dimensions",
+        "Check first: Confirm the source file's physical units and the workspace SVG PPI setting (96 CSS, 72 Illustrator, or 90 Inkscape). Toggle mm/in display units and verify a known span before nesting.",
+      ],
+      [
+        "Export blocked / disabled",
+        "Check first: Open the right-side Collision Alert / validation report. Resolve any overlapping parts, margin/keep-out violations, or unplaced parts, then click Re-check so validation passes for the current revision.",
+      ],
+      [
+        "Parts not fitting on sheet",
+        "Check first: Verify sheet size (max 4 × 8 ft), margin, gap, keep-outs, and rotation constraints. Switch Sheet mode to Auto (up to 20 sheets) or adjust part quantities — DottNest never auto-scales parts.",
+      ],
+      [
+        "Project disappeared / missing",
+        "Check first: Confirm you are using the same browser, profile, and site origin (IndexedDB is local per browser). If browser site data was cleared, reopen your downloaded .dottnest backup.",
+      ],
+      [
+        "Layout collision after dragging",
+        "Check first: Move or rotate the red-highlighted part away from neighbors or keep-out zones and click Re-check. Dismissing the alert hides the banner only and does not fix geometry.",
+      ],
+      [
+        "Slow nesting search",
+        "Check first: Switch Budget to Fast (5s) or use Orthogonal rotations instead of 15°/45°. Click Cancel anytime to restore your prior layout.",
+      ],
+      [
+        "Raster trace missing holes",
+        "Check first: Adjust the binary threshold and Invert options in the raster import dialog, and confirm the target physical width in mm.",
+      ],
     ],
   },
   {
     id: "faq",
+    group: "Reference & Support",
     title: "Frequently asked questions",
     aliases: "coreldraw illustrator cdr ai eps free optimal",
     content:
-      "Answers to common workflow questions. For general overview questions, see also the Homepage FAQ.",
+      "Concise answers to common workflow questions:",
     bullets: [
       "Does DottNest guarantee globally optimal packing? No — it searches NFP/IFP and Genetic Algorithm candidates within your chosen budget and returns the best layout found.",
       "Can I open CDR, AI, or EPS directly? No — export to SVG, ASCII DXF, or vector PDF from your design tool first.",
@@ -195,9 +236,10 @@ const sections = [
   },
   {
     id: "contact",
+    group: "Reference & Support",
     title: "OneDott & issue reporting",
     aliases: "onedott support bug report contact email instagram",
-    content: `DottNest is developed by ${BRAND.publisherName}. Reach out via ${BRAND.contactEmail} or follow ${BRAND.instagramHandle} (${BRAND.instagramUrl}).`,
+    content: `DottNest is developed by ${BRAND.publisherName}. For layout support, email ${BRAND.contactEmail} or follow ${BRAND.instagramHandle} on Instagram.`,
     bullets: [
       "When reporting an issue, include: file format (SVG/DXF/PDF/raster), sheet & spacing settings, browser/OS version, and exact steps to reproduce.",
       "Do not share sensitive customer design files without permission.",
@@ -205,8 +247,12 @@ const sections = [
   },
 ];
 
+const GROUPS = ["Getting Started", "Sheet & Nesting", "Validation & Export", "Reference & Support"];
+
 export default function Help() {
   const [query, setQuery] = useState("");
+  const [activeId, setActiveId] = useState("quick-start");
+  const [focusedIdx, setFocusedIdx] = useState(-1);
   const [copiedId, setCopiedId] = useState("");
   const searchRef = useRef(null);
 
@@ -221,19 +267,95 @@ export default function Help() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const matchedIds = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return null;
-    return new Set(
-      sections
-        .filter((s) =>
-          `${s.title} ${s.aliases} ${s.content} ${(s.bullets || []).join(" ")} ${(s.steps || []).join(" ")}`
-            .toLowerCase()
-            .includes(q),
-        )
-        .map((s) => s.id),
+  // Active topic scroll-spy
+  useEffect(() => {
+    const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean);
+    if (!els.length || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target?.id) {
+          setActiveId(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-90px 0px -65% 0px", threshold: 0.05 },
     );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const scored = [];
+    for (const sec of SECTIONS) {
+      const titleLow = sec.title.toLowerCase();
+      const aliasLow = sec.aliases.toLowerCase();
+      const bodyParts = [
+        sec.content,
+        ...(sec.steps || []),
+        ...(sec.bullets || []),
+        ...(sec.trouble ? sec.trouble.map(([t, d]) => `${t}: ${d}`) : []),
+        ...(sec.shortcuts ? sec.shortcuts.map(([a, k]) => `${a} (${k})`) : []),
+      ];
+      const bodyLow = bodyParts.join(" ").toLowerCase();
+
+      let score = 0;
+      if (titleLow.includes(q)) score += 100;
+      if (aliasLow.includes(q)) score += 60;
+      if (bodyLow.includes(q)) score += 20;
+
+      // Also support multi-word partial match
+      const words = q.split(/\s+/).filter(Boolean);
+      if (score === 0 && words.length > 1 && words.every((w) => `${titleLow} ${aliasLow} ${bodyLow}`.includes(w))) {
+        score = 10;
+      }
+      if (score === 0) continue;
+
+      const matchLine = bodyParts.find((line) => line.toLowerCase().includes(q)) || sec.content;
+      const excerpt = matchLine.length > 140 ? `${matchLine.slice(0, 137)}…` : matchLine;
+      scored.push({
+        id: sec.id,
+        title: sec.title,
+        group: sec.group,
+        excerpt,
+        score,
+      });
+    }
+    return scored.sort((a, b) => b.score - a.score);
   }, [query]);
+
+  const jumpTo = (id) => {
+    setQuery("");
+    setFocusedIdx(-1);
+    setActiveId(id);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.history.replaceState(null, "", `#${id}`);
+    }
+  };
+
+  const onSearchKeyDown = (e) => {
+    if (e.key === "Escape") {
+      setQuery("");
+      setFocusedIdx(-1);
+      return;
+    }
+    if (!searchResults.length) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setFocusedIdx((i) => Math.min(searchResults.length - 1, i + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setFocusedIdx((i) => Math.max(0, i - 1));
+    } else if (e.key === "Enter" && focusedIdx >= 0 && searchResults[focusedIdx]) {
+      e.preventDefault();
+      jumpTo(searchResults[focusedIdx].id);
+    }
+  };
 
   const copyAnchor = (id) => {
     const url = `${window.location.origin}/help#${id}`;
@@ -246,113 +368,297 @@ export default function Help() {
     <main className="dn-page">
       <PublicHeader activeRoute="/help" />
 
-      <section className="dn-help-hero">
+      {/* 1. Opening & Search */}
+      <section className="dn-hc-hero">
         <div className="dn-wrap">
-          <span className="dn-eyebrow">PRODUCT MANUAL · DOTTNEST</span>
-          <h1>How can we help?</h1>
-          <p>Learn to import, arrange, validate and export your designs with DottNest.</p>
-          <div className="dn-help-toolbar">
-            <label className="dn-help-search">
-              <Search size={17} />
+          <span className="dn-eyebrow">DOCUMENTATION · DOTTNEST</span>
+          <h1>DottNest Help Center</h1>
+          <p className="dn-hc-lead">
+            Find answers about importing, nesting and exporting your cutting layouts
+          </p>
+
+          <div className="dn-hc-search-wrap">
+            <label className="dn-hc-search-box">
+              <Search size={18} />
               <input
                 ref={searchRef}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search manual (e.g. DXF, keep-out, 30 kits, Ctrl+Z)…"
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setFocusedIdx(-1);
+                }}
+                onKeyDown={onSearchKeyDown}
+                placeholder="Search symptoms or topics (e.g. SVG wrong size, export blocked)…"
                 aria-label="Search help topics"
               />
-              <kbd>Ctrl K</kbd>
+              {query ? (
+                <button
+                  type="button"
+                  className="dn-hc-clear-btn"
+                  onClick={() => {
+                    setQuery("");
+                    setFocusedIdx(-1);
+                    searchRef.current?.focus();
+                  }}
+                  aria-label="Clear search"
+                >
+                  <X size={14} />
+                </button>
+              ) : (
+                <kbd className="dn-hc-kbd">Ctrl K</kbd>
+              )}
             </label>
-            <Link className="dn-btn dn-btn-primary dn-btn-sm" href="/workspace">
-              Open workspace <ArrowRight size={15} />
-            </Link>
+
+            {query.trim().length > 0 && (
+              <div className="dn-hc-results" role="region" aria-label="Search results">
+                {searchResults.length > 0 ? (
+                  searchResults.map((res, idx) => (
+                    <a
+                      key={res.id}
+                      href={`#${res.id}`}
+                      className={`dn-hc-result-item ${focusedIdx === idx ? "is-focused" : ""}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        jumpTo(res.id);
+                      }}
+                    >
+                      <div className="dn-hc-result-top">
+                        <strong>{res.title}</strong>
+                        <span className="dn-hc-result-badge">{res.group}</span>
+                      </div>
+                      <p>{res.excerpt}</p>
+                    </a>
+                  ))
+                ) : (
+                  <div className="dn-hc-no-results">
+                    No topics match &ldquo;{query}&rdquo;. Try &ldquo;SVG wrong size&rdquo;, &ldquo;export blocked&rdquo;,
+                    &ldquo;parts not fitting&rdquo;, or &ldquo;project disappeared&rdquo;.
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="dn-hc-quick-links">
+            <span>Common topics:</span>
+            <a href="#troubleshooting">Wrong dimensions</a>
+            <a href="#validation">Export blocked</a>
+            <a href="#shortcuts">Keyboard shortcuts</a>
           </div>
         </div>
       </section>
 
+      {/* 2. Compact First-Project Walkthrough */}
+      <section className="dn-hc-walkthrough" aria-label="First-project walkthrough">
+        <div className="dn-wrap">
+          <div className="dn-hc-walk-head">
+            <h2>First-project walkthrough (18-part signage example)</h2>
+            <Link className="dn-inline-link" href="/workspace">
+              Open workspace <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          <div className="dn-hc-walk-grid">
+            <a href="#import" className="dn-hc-walk-card">
+              <div className="dn-hc-walk-shot">
+                <Image
+                  src="/showcase/ui-parts.png"
+                  alt="Parts sidebar showing sample-letters-ABO.svg multiplied to 6 sets"
+                  width={355}
+                  height={485}
+                  priority
+                />
+              </div>
+              <strong>1. Import &amp; check scale</strong>
+              <span>Load SVG, DXF, PDF, or raster files, review part dimensions, and multiply sets.</span>
+              <span className="dn-hc-walk-link">
+                Import guide <ArrowUpRight size={13} />
+              </span>
+            </a>
+
+            <a href="#sheets" className="dn-hc-walk-card">
+              <div className="dn-hc-walk-shot">
+                <Image
+                  src="/showcase/ui-sheet-setup.png"
+                  alt="600 by 400 mm sheet configured with Keep-out 1 before nesting"
+                  width={1440}
+                  height={900}
+                  priority
+                />
+              </div>
+              <strong>2. Set up the sheet</strong>
+              <span>Choose mm/in stock size (600 × 400 mm), margins, gap, and clamp keep-out zones.</span>
+              <span className="dn-hc-walk-link">
+                Sheets &amp; keep-outs <ArrowUpRight size={13} />
+              </span>
+            </a>
+
+            <a href="#export" className="dn-hc-walk-card">
+              <div className="dn-hc-walk-shot">
+                <Image
+                  src="/showcase/workspace-nested.png"
+                  alt="Validated 18-part layout on Sheet 01 ready for SVG, DXF, or PDF export"
+                  width={1440}
+                  height={900}
+                  priority
+                />
+              </div>
+              <strong>3. Nest, validate &amp; export</strong>
+              <span>Run true-shape NFP nesting, confirm 0 collisions, and export cut-ready files.</span>
+              <span className="dn-hc-walk-link">
+                Export guide <ArrowUpRight size={13} />
+              </span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Guide Layout */}
       <section className="dn-wrap dn-help-layout">
         <aside className="dn-help-toc" aria-label="Help topics">
-          <b>Topics</b>
-          {sections.map((s) => (
-            <a key={s.id} href={`#${s.id}`}>
-              {s.title}
-            </a>
+          {GROUPS.map((grp) => (
+            <div className="dn-hc-toc-group" key={grp}>
+              <b>{grp}</b>
+              {SECTIONS.filter((s) => s.group === grp).map((s) => (
+                <a key={s.id} href={`#${s.id}`} className={activeId === s.id ? "is-active" : ""}>
+                  {s.title}
+                </a>
+              ))}
+            </div>
           ))}
         </aside>
 
         <div className="dn-guide-list">
-          {matchedIds && matchedIds.size === 0 && (
-            <div className="dn-guide-card">
+          <details className="dn-hc-mobile-toc">
+            <summary>On this page</summary>
+            <div className="dn-hc-mobile-toc-links">
+              {SECTIONS.map((s) => (
+                <a key={s.id} href={`#${s.id}`}>
+                  {s.title}
+                </a>
+              ))}
+            </div>
+          </details>
+
+          {SECTIONS.map((s) => (
+            <article className="dn-guide-card" id={s.id} key={s.id}>
               <div className="dn-guide-head">
-                <h2>No topics match &ldquo;{query}&rdquo;</h2>
+                <h2>{s.title}</h2>
+                <button
+                  type="button"
+                  className="dn-anchor-btn"
+                  onClick={() => copyAnchor(s.id)}
+                  aria-label={`Copy link to ${s.title}`}
+                >
+                  {copiedId === s.id ? <Check size={12} /> : <Link2 size={12} />}
+                  {copiedId === s.id ? "Copied" : `#${s.id}`}
+                </button>
               </div>
-              <p>Try searching for &ldquo;SVG&rdquo;, &ldquo;DXF&rdquo;, &ldquo;kerf&rdquo;, &ldquo;sets&rdquo;, or clear the search box.</p>
-              <button
-                type="button"
-                className="dn-btn dn-btn-secondary dn-btn-sm"
-                style={{ marginTop: 12 }}
-                onClick={() => setQuery("")}
-              >
-                Clear search
-              </button>
-            </div>
-          )}
+              <p>{s.content}</p>
 
-          {sections.map((s) => {
-            const hidden = matchedIds ? !matchedIds.has(s.id) : false;
-            return (
-              <article className={`dn-guide-card ${hidden ? "is-hidden" : ""}`} id={s.id} key={s.id}>
-                <div className="dn-guide-head">
-                  <h2>{s.title}</h2>
-                  <button
-                    type="button"
-                    className="dn-anchor-btn"
-                    onClick={() => copyAnchor(s.id)}
-                    aria-label={`Copy link to ${s.title}`}
-                  >
-                    {copiedId === s.id ? <Check size={12} /> : <Link2 size={12} />}
-                    {copiedId === s.id ? "Copied" : `#${s.id}`}
-                  </button>
+              {s.steps && (
+                <ol>
+                  {s.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              )}
+
+              {s.table && (
+                <div className="dn-table-wrap" style={{ marginTop: 14 }}>
+                  <table className="dn-table">
+                    <thead>
+                      <tr>
+                        <th>Format</th>
+                        <th>Import</th>
+                        <th>Export</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {s.table.map(([fmt, imp, exp]) => (
+                        <tr key={fmt}>
+                          <td>
+                            <strong>{fmt}</strong>
+                          </td>
+                          <td>{imp}</td>
+                          <td>{exp}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <p>{s.content}</p>
-                {s.steps && (
-                  <ol>
-                    {s.steps.map((step) => (
-                      <li key={step}>{step}</li>
-                    ))}
-                  </ol>
-                )}
-                {s.bullets && (
-                  <ul>
-                    {s.bullets.map((b) => (
-                      <li key={b}>{b}</li>
-                    ))}
-                  </ul>
-                )}
-                {s.shortcuts && (
-                  <div className="dn-shortcuts-grid">
-                    {s.shortcuts.map(([action, keys]) => (
-                      <div className="dn-shortcut-item" key={action}>
-                        <span>{action}</span>
-                        <kbd>{keys}</kbd>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {s.warning && <div className="dn-callout dn-callout-warn">{s.warning}</div>}
-              </article>
-            );
-          })}
+              )}
 
-          <div className="dn-quick-strip" style={{ marginTop: 8 }}>
-            <div>
-              <strong style={{ display: "block", fontSize: 16 }}>Ready to apply this in the workspace?</strong>
-              <span style={{ fontSize: 13.5, color: "#59665f" }}>
-                Your projects stay in local browser storage with downloadable .dottnest backups.
+              {s.bullets && (
+                <ul>
+                  {s.bullets.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              )}
+
+              {s.shortcuts && (
+                <div className="dn-shortcuts-grid">
+                  {s.shortcuts.map(([action, keys]) => (
+                    <div className="dn-shortcut-item" key={action}>
+                      <span>{action}</span>
+                      <kbd>{keys}</kbd>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {s.trouble && (
+                <div className="dn-hc-trouble-list">
+                  {s.trouble.map(([sym, fix]) => (
+                    <div className="dn-hc-trouble-item" key={sym}>
+                      <strong>{sym}</strong>
+                      <p>{fix}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {s.warning && <div className="dn-callout dn-callout-warn">{s.warning}</div>}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Dedicated OneDott Support Band */}
+      <section className="dn-closing-band">
+        <div className="dn-wrap dn-closing-inner">
+          <div>
+            <div className="dn-onedott-lockup">
+              <Image src="/dottnest-wordmark.png" alt="DottNest" width={210} height={29} className="dn-wordmark-lg" />
+              <span className="dn-lockup-sep" aria-hidden="true">
+                ×
               </span>
+              <Image src="/onedott-logo.png" alt="OneDott" width={140} height={37} className="dn-closing-onedott" />
             </div>
+            <h2>Need help with a layout?</h2>
+            <p>DottNest is a product by OneDott.</p>
+            <div className="dn-closing-links">
+              <a href={`mailto:${BRAND.contactEmail}?subject=DottNest%20support`}>
+                <Mail size={15} /> {BRAND.contactEmail}
+              </a>
+              <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+                {BRAND.instagramHandle} <ArrowUpRight size={13} />
+              </a>
+            </div>
+          </div>
+
+          <div className="dn-closing-cta">
             <Link className="dn-btn dn-btn-primary" href="/workspace">
               Open workspace <ArrowRight size={16} />
+            </Link>
+            <Link className="dn-btn dn-btn-secondary" href="/">
+              Back to home
             </Link>
           </div>
         </div>

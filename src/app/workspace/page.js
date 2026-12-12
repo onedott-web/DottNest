@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -19,7 +20,6 @@ import {
   Redo2,
   RotateCcw,
   Save,
-  Settings,
   Shapes,
   ShieldAlert,
   ShieldCheck,
@@ -75,10 +75,10 @@ const PART_PALETTE = [
   { fill: "rgba(14, 165, 233, 0.22)", stroke: "#0284c7" }, // Sky
   { fill: "rgba(139, 92, 246, 0.22)", stroke: "#7c3aed" }, // Violet
   { fill: "rgba(245, 158, 11, 0.22)", stroke: "#d97706" }, // Amber
-  { fill: "rgba(37, 99, 235, 0.20)", stroke: "#2563eb" },  // Royal Blue
+  { fill: "rgba(37, 99, 235, 0.20)", stroke: "#2563eb" }, // Royal Blue
   { fill: "rgba(20, 184, 166, 0.22)", stroke: "#0f766e" }, // Teal
   { fill: "rgba(99, 102, 241, 0.22)", stroke: "#4f46e5" }, // Indigo
-  { fill: "rgba(6, 182, 212, 0.22)", stroke: "#0891b2" },  // Cyan
+  { fill: "rgba(6, 182, 212, 0.22)", stroke: "#0891b2" }, // Cyan
   { fill: "rgba(132, 204, 22, 0.22)", stroke: "#4d7c0f" }, // Lime
   { fill: "rgba(168, 85, 247, 0.20)", stroke: "#9333ea" }, // Purple
 ];
@@ -386,7 +386,15 @@ function SheetPreview({
               .join(" ")}
             fillRule="evenodd"
             className={cls}
-            style={!isInvalid && color ? { fill: color.fill, stroke: isSel ? "#111827" : color.stroke } : undefined}
+            style={
+              !isInvalid
+                ? isSel
+                  ? { fill: "#FFECDF", stroke: "#FB6107", strokeWidth: 2 }
+                  : color
+                    ? { fill: color.fill, stroke: color.stroke }
+                    : undefined
+                : undefined
+            }
             onPointerDown={(e) => handlePointerDown(e, placement)}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -432,7 +440,7 @@ export default function Workspace() {
   const [exportIncludeRef, setExportIncludeRef] = useState(false);
   const [exportDpi, setExportDpi] = useState(150);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [activePanel, setActivePanel] = useState("parts"); // "parts" | "settings"
+  const [activePanel, setActivePanel] = useState("parts"); // "parts" | "settings" | "keepout"
   const [collisionDismissed, setCollisionDismissed] = useState(false);
   const [bulkQty, setBulkQty] = useState(1);
 
@@ -1253,6 +1261,8 @@ export default function Workspace() {
       ...cur,
       sheet: { ...cur.sheet, keepOuts: [...(cur.sheet.keepOuts || []), nextKo] },
     }));
+    setSelectedKeepOutId(nextKo.id);
+    setActivePanel("keepout");
     setResult(null);
   }
 
@@ -1470,16 +1480,16 @@ export default function Workspace() {
         <Link className="phase2-button phase2-quiet" href="/" title="Back to home">
           <ArrowLeft size={15} /> Back
         </Link>
-        <svg width="28" height="24" viewBox="0 0 100 84" aria-label="DottNest" style={{ flex: "none" }}>
-          <path
-            d="M4 6 C4 4 6 2 8 2 H40 C42 2 44 3 45 5 L61 28 C62 30 61 32 59 33 L55 36 C53 37 51 36 50 34 L36 16 H20 V68 H35 L46 54 C47 52 49 52 51 54 L56 59 C58 61 58 63 56 65 L43 80 C41 82 39 82 37 82 H8 C6 82 4 80 4 78 Z"
-            fill="#66e5b8"
+        <Link href="/" title="DottNest Home" style={{ display: "inline-flex", alignItems: "center", flex: "none" }}>
+          <Image
+            src="/dottnest-logo.png"
+            alt="DottNest"
+            width={28}
+            height={28}
+            style={{ width: 28, height: 28, display: "block" }}
+            priority
           />
-          <path
-            d="M66 44 C66 42 68 41 70 43 L80 55 V6 C80 4 82 2 84 2 H94 C96 2 98 4 98 6 V78 C98 80 96 82 94 82 H83 C81 82 79 81 78 79 L66 64 Z"
-            fill="#66e5b8"
-          />
-        </svg>
+        </Link>
         <span className="phase2-divider" />
         <button className="phase2-button phase2-import" onClick={() => fileInputRef.current?.click()} disabled={busy}>
           <FileUp size={16} /> {busy ? "Working…" : "Import SVG / DXF / PDF / Image"}
@@ -1506,9 +1516,6 @@ export default function Workspace() {
         >
           <Grid2X2 size={15} /> Grid
         </button>
-        <button className="phase2-button phase2-quiet" onClick={addKeepOutRect} title="Add keep-out rectangle">
-          <SquareDashedBottom size={15} /> + Keep-out
-        </button>
         {result?.placements?.length > 0 && (
           <button
             className={`phase2-button phase2-quiet ${result.placements.every((p) => p.locked) ? "phase2-selected" : ""}`}
@@ -1519,9 +1526,30 @@ export default function Workspace() {
             {result.placements.every((p) => p.locked) ? "Unlock all" : "Lock all"}
           </button>
         )}
-        <span className="phase2-toolbar-note">
-          <ShieldCheck size={14} /> Precision Vector Engine
-        </span>
+        <div className="phase2-toolbar-actions">
+          <button
+            type="button"
+            className="phase2-button phase2-quiet"
+            onClick={resetProject}
+            title="Start new project"
+            aria-label="Start new project"
+          >
+            <FilePlus2 size={15} /> New
+          </button>
+          <button
+            type="button"
+            className="phase2-button phase2-primary"
+            onClick={() => setExportModalOpen(true)}
+            disabled={!result?.placements?.length}
+            title={
+              result?.placements?.length
+                ? "Export cut files (Ctrl+E)"
+                : "Run nesting first before exporting"
+            }
+          >
+            <Download size={15} /> Export
+          </button>
+        </div>
       </nav>
 
       {toasts.length > 0 && (
@@ -1600,16 +1628,16 @@ export default function Workspace() {
             <span>Settings</span>
           </button>
           <button
-            className="phase2-rail-btn"
-            onClick={() => {
-              addKeepOutRect();
-              setActivePanel("settings");
-            }}
-            title="Add Keep-out Zone"
-            aria-label="Add Keep-out Zone"
+            className={`phase2-rail-btn ${activePanel === "keepout" ? "is-active" : ""}`}
+            onClick={() => setActivePanel("keepout")}
+            title="Keep-out Zones"
+            aria-label="Keep-out Zones"
           >
             <SquareDashedBottom size={18} />
             <span>Keep-out</span>
+            {(project.sheet.keepOuts?.length || 0) > 0 && (
+              <span className="phase2-rail-badge">{project.sheet.keepOuts.length}</span>
+            )}
           </button>
           <div className="phase2-rail-spacer" />
           <button
@@ -1626,7 +1654,7 @@ export default function Workspace() {
             onClick={() =>
               downloadText(`${project.name || "dott-nest"}.dottnest`, serializeProject(project), "application/json")
             }
-            title="Save .dottnest backup"
+            title="Save .dottnest backup (Ctrl+S)"
             aria-label="Save project backup"
           >
             <Save size={18} />
@@ -1636,7 +1664,7 @@ export default function Workspace() {
             className="phase2-rail-btn"
             onClick={() => setExportModalOpen(true)}
             disabled={!result?.placements?.length}
-            title="Export layout"
+            title="Export layout (Ctrl+E)"
             aria-label="Export layout"
           >
             <Download size={18} />
@@ -1647,24 +1675,26 @@ export default function Workspace() {
         <aside className="phase2-parts-panel">
           {activePanel === "parts" ? (
             <>
-              <div className="phase2-panel-heading">
-                <div>
-                  <span className="phase2-kicker">IMPORTED PARTS</span>
+              <div className="phase2-panel-heading phase2-parts-heading">
+                <div style={{ width: "100%", minWidth: 0 }}>
+                  {project.sources.length > 0 ? (
+                    <div className="phase2-sources-top">
+                      {project.sources.map((source) => (
+                        <div className="phase2-source" key={source.id}>
+                          <span className="phase2-source-dot" />
+                          <span className="phase2-source-name" title={source.name}>{source.name}</span>
+                          <small>{source.format.toUpperCase()}</small>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="phase2-kicker">IMPORTED PARTS</span>
+                  )}
                   <h1>
                     Parts <span>{project.parts.length}</span>
                   </h1>
                 </div>
-                <button className="phase2-icon-button" onClick={() => fileInputRef.current?.click()} aria-label="Import design">
-                  <FileUp size={16} />
-                </button>
               </div>
-              {project.sources.map((source) => (
-                <div className="phase2-source" key={source.id}>
-                  <span className="phase2-source-dot" />
-                  {source.name}
-                  <small>{source.format.toUpperCase()}</small>
-                </div>
-              ))}
               {project.parts.length > 0 && (
                 <>
                   <div className="phase2-list-actions">
@@ -1820,6 +1850,202 @@ export default function Workspace() {
                     Next: Nesting Settings ({includedCount}) <ArrowRight size={15} />
                   </button>
                 )}
+              </div>
+            </>
+          ) : activePanel === "keepout" ? (
+            <>
+              <div className="phase2-panel-heading">
+                <div>
+                  <span className="phase2-kicker">EXCLUSION ZONES</span>
+                  <h2>
+                    Keep-out <span>{project.sheet.keepOuts?.length || 0}</span>
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  className="phase2-button phase2-primary"
+                  style={{ height: 30, padding: "0 10px", fontSize: 12 }}
+                  onClick={addKeepOutRect}
+                >
+                  + Add
+                </button>
+              </div>
+              <div className="phase2-inspector-scroll">
+                {!project.sheet.keepOuts?.length ? (
+                  <div className="phase2-empty-parts">
+                    <span className="phase2-empty-icon">
+                      <SquareDashedBottom size={19} />
+                    </span>
+                    <strong>No keep-out zones</strong>
+                    <p>Block out clamps, fixtures, or damaged areas of your stock sheet. Click a zone on the canvas to drag and measure from edges.</p>
+                    <button type="button" className="phase2-button phase2-primary" onClick={addKeepOutRect}>
+                      + Add Keep-out Zone
+                    </button>
+                  </div>
+                ) : (
+                  <div className="phase2-inspector-section">
+                    <span className="phase2-kicker">ZONES ({project.sheet.keepOuts.length})</span>
+                    {project.sheet.keepOuts.map((ko) => {
+                      const kb = polygonBounds(ko.points);
+                      const kx = kb.minX;
+                      const ky = kb.minY;
+                      const kw = kb.maxX - kb.minX;
+                      const kh = kb.maxY - kb.minY;
+                      const fromRight = Math.max(0, project.sheet.widthMm - kb.maxX);
+                      const fromBottom = Math.max(0, project.sheet.heightMm - kb.maxY);
+                      const stepVal = displayUnit === "in" ? "0.1" : "1";
+                      const isSel = selectedKeepOutId === ko.id;
+                      return (
+                        <div
+                          key={ko.id}
+                          style={{
+                            border: isSel ? "1px solid #FB6107" : "1px solid #CCC5B9",
+                            background: isSel ? "#FFECDF" : "#FFFFFF",
+                            borderRadius: 8,
+                            padding: 10,
+                            marginBottom: 8,
+                            cursor: "pointer",
+                          }}
+                          onClick={() => setSelectedKeepOutId(ko.id)}
+                        >
+                          <div className="phase2-check-row" style={{ marginBottom: 6 }}>
+                            <strong>{ko.name}</strong>
+                            <button
+                              type="button"
+                              className="phase2-button phase2-quiet"
+                              style={{ height: 24, padding: "0 8px" }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                commitProject((cur) => ({
+                                  ...cur,
+                                  sheet: {
+                                    ...cur.sheet,
+                                    keepOuts: cur.sheet.keepOuts.filter((k) => k.id !== ko.id),
+                                  },
+                                }));
+                                if (selectedKeepOutId === ko.id) setSelectedKeepOutId("");
+                                setResult(null);
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                          <div className="phase2-keepout-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                            <label>
+                              Width ({displayUnit})
+                              <input
+                                type="number"
+                                min="0.1"
+                                step={stepVal}
+                                value={toDisplay(kw)}
+                                onChange={(e) => updateKeepOutRect(ko.id, kx, ky, Math.max(5, fromDisplay(e.target.value)), kh, true)}
+                              />
+                            </label>
+                            <label>
+                              Height ({displayUnit})
+                              <input
+                                type="number"
+                                min="0.1"
+                                step={stepVal}
+                                value={toDisplay(kh)}
+                                onChange={(e) => updateKeepOutRect(ko.id, kx, ky, kw, Math.max(5, fromDisplay(e.target.value)), true)}
+                              />
+                            </label>
+                            <label>
+                              From Left ({displayUnit})
+                              <input
+                                type="number"
+                                min="0"
+                                step={stepVal}
+                                value={toDisplay(kx)}
+                                onChange={(e) => updateKeepOutRect(ko.id, Math.max(0, fromDisplay(e.target.value)), ky, kw, kh, true)}
+                              />
+                            </label>
+                            <label>
+                              From Right ({displayUnit})
+                              <input
+                                type="number"
+                                min="0"
+                                step={stepVal}
+                                value={toDisplay(fromRight)}
+                                onChange={(e) =>
+                                  updateKeepOutRect(
+                                    ko.id,
+                                    Math.max(0, project.sheet.widthMm - kw - fromDisplay(e.target.value)),
+                                    ky,
+                                    kw,
+                                    kh,
+                                    true,
+                                  )
+                                }
+                              />
+                            </label>
+                            <label>
+                              From Top ({displayUnit})
+                              <input
+                                type="number"
+                                min="0"
+                                step={stepVal}
+                                value={toDisplay(ky)}
+                                onChange={(e) => updateKeepOutRect(ko.id, kx, Math.max(0, fromDisplay(e.target.value)), kw, kh, true)}
+                              />
+                            </label>
+                            <label>
+                              From Bottom ({displayUnit})
+                              <input
+                                type="number"
+                                min="0"
+                                step={stepVal}
+                                value={toDisplay(fromBottom)}
+                                onChange={(e) =>
+                                  updateKeepOutRect(
+                                    ko.id,
+                                    kx,
+                                    Math.max(0, project.sheet.heightMm - kh - fromDisplay(e.target.value)),
+                                    kw,
+                                    kh,
+                                    true,
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
+                            {[
+                              ["TL", 0, 0],
+                              ["TR", Math.max(0, project.sheet.widthMm - kw), 0],
+                              ["BL", 0, Math.max(0, project.sheet.heightMm - kh)],
+                              ["BR", Math.max(0, project.sheet.widthMm - kw), Math.max(0, project.sheet.heightMm - kh)],
+                              ["Center", Math.max(0, (project.sheet.widthMm - kw) / 2), Math.max(0, (project.sheet.heightMm - kh) / 2)],
+                            ].map(([lbl, sx, sy]) => (
+                              <button
+                                key={lbl}
+                                type="button"
+                                className="phase2-button phase2-quiet"
+                                style={{ height: 22, padding: "0 6px", fontSize: 10 }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateKeepOutRect(ko.id, sx, sy, kw, kh, true);
+                                }}
+                              >
+                                {lbl}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              <div className="phase2-nest-action">
+                <button
+                  type="button"
+                  className="phase2-button phase2-quiet phase2-nest-button"
+                  onClick={() => setActivePanel("settings")}
+                >
+                  <ArrowLeft size={14} /> Back to Settings
+                </button>
               </div>
             </>
           ) : (
@@ -2310,157 +2536,6 @@ export default function Workspace() {
                   </section>
                 )}
 
-                {project.sheet.keepOuts?.length > 0 && (
-                  <div className="phase2-inspector-section">
-                    <span className="phase2-kicker">KEEP-OUT ZONES ({project.sheet.keepOuts.length})</span>
-                    {project.sheet.keepOuts.map((ko) => {
-                      const kb = polygonBounds(ko.points);
-                      const kx = kb.minX;
-                      const ky = kb.minY;
-                      const kw = kb.maxX - kb.minX;
-                      const kh = kb.maxY - kb.minY;
-                      const fromRight = Math.max(0, project.sheet.widthMm - kb.maxX);
-                      const fromBottom = Math.max(0, project.sheet.heightMm - kb.maxY);
-                      const stepVal = displayUnit === "in" ? "0.1" : "1";
-                      return (
-                        <div
-                          key={ko.id}
-                          style={{
-                            borderBottom: "1px solid #edf2ef",
-                            paddingBottom: 10,
-                            background: selectedKeepOutId === ko.id ? "#fffbeb" : "transparent",
-                            borderRadius: 6,
-                            padding: selectedKeepOutId === ko.id ? "6px 8px 10px" : "0 0 10px",
-                          }}
-                          onClick={() => setSelectedKeepOutId(ko.id)}
-                        >
-                          <div className="phase2-check-row">
-                            <strong>{ko.name}</strong>
-                            <button
-                              className="phase2-button phase2-quiet"
-                              style={{ height: 24, padding: "0 8px" }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                commitProject((cur) => ({
-                                  ...cur,
-                                  sheet: {
-                                    ...cur.sheet,
-                                    keepOuts: cur.sheet.keepOuts.filter((k) => k.id !== ko.id),
-                                  },
-                                }));
-                                setResult(null);
-                              }}
-                            >
-                              Remove
-                            </button>
-                          </div>
-                          <div className="phase2-keepout-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-                            <label>
-                              Width ({displayUnit})
-                              <input
-                                type="number"
-                                min="0.1"
-                                step={stepVal}
-                                value={toDisplay(kw)}
-                                onChange={(e) => updateKeepOutRect(ko.id, kx, ky, Math.max(5, fromDisplay(e.target.value)), kh, true)}
-                              />
-                            </label>
-                            <label>
-                              Height ({displayUnit})
-                              <input
-                                type="number"
-                                min="0.1"
-                                step={stepVal}
-                                value={toDisplay(kh)}
-                                onChange={(e) => updateKeepOutRect(ko.id, kx, ky, kw, Math.max(5, fromDisplay(e.target.value)), true)}
-                              />
-                            </label>
-                            <label>
-                              From Left ({displayUnit})
-                              <input
-                                type="number"
-                                min="0"
-                                step={stepVal}
-                                value={toDisplay(kx)}
-                                onChange={(e) => updateKeepOutRect(ko.id, Math.max(0, fromDisplay(e.target.value)), ky, kw, kh, true)}
-                              />
-                            </label>
-                            <label>
-                              From Right ({displayUnit})
-                              <input
-                                type="number"
-                                min="0"
-                                step={stepVal}
-                                value={toDisplay(fromRight)}
-                                onChange={(e) =>
-                                  updateKeepOutRect(
-                                    ko.id,
-                                    Math.max(0, project.sheet.widthMm - kw - fromDisplay(e.target.value)),
-                                    ky,
-                                    kw,
-                                    kh,
-                                    true,
-                                  )
-                                }
-                              />
-                            </label>
-                            <label>
-                              From Top ({displayUnit})
-                              <input
-                                type="number"
-                                min="0"
-                                step={stepVal}
-                                value={toDisplay(ky)}
-                                onChange={(e) => updateKeepOutRect(ko.id, kx, Math.max(0, fromDisplay(e.target.value)), kw, kh, true)}
-                              />
-                            </label>
-                            <label>
-                              From Bottom ({displayUnit})
-                              <input
-                                type="number"
-                                min="0"
-                                step={stepVal}
-                                value={toDisplay(fromBottom)}
-                                onChange={(e) =>
-                                  updateKeepOutRect(
-                                    ko.id,
-                                    kx,
-                                    Math.max(0, project.sheet.heightMm - kh - fromDisplay(e.target.value)),
-                                    kw,
-                                    kh,
-                                    true,
-                                  )
-                                }
-                              />
-                            </label>
-                          </div>
-                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
-                            {[
-                              ["TL", 0, 0],
-                              ["TR", Math.max(0, project.sheet.widthMm - kw), 0],
-                              ["BL", 0, Math.max(0, project.sheet.heightMm - kh)],
-                              ["BR", Math.max(0, project.sheet.widthMm - kw), Math.max(0, project.sheet.heightMm - kh)],
-                              ["Center", Math.max(0, (project.sheet.widthMm - kw) / 2), Math.max(0, (project.sheet.heightMm - kh) / 2)],
-                            ].map(([lbl, sx, sy]) => (
-                              <button
-                                key={lbl}
-                                type="button"
-                                className="phase2-button phase2-quiet"
-                                style={{ height: 22, padding: "0 6px", fontSize: 10 }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  updateKeepOutRect(ko.id, sx, sy, kw, kh, true);
-                                }}
-                              >
-                                {lbl}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
 
               <div className="phase2-nest-action">
@@ -2725,7 +2800,10 @@ export default function Workspace() {
                   }
                 }}
                 onMovePlacement={handleMovePlacement}
-                onSelectKeepOut={setSelectedKeepOutId}
+                onSelectKeepOut={(id) => {
+                  setSelectedKeepOutId(id);
+                  if (id) setActivePanel("keepout");
+                }}
                 onMoveKeepOut={updateKeepOutRect}
               />
             </div>
@@ -2760,81 +2838,69 @@ export default function Workspace() {
             )}
           </div>
 
+          <footer className="phase2-bottombar">
+            <div className="phase2-bottom-metrics">
+              <span className="phase2-metric-item">
+                <b>{result?.placements?.length || 0}</b> placed
+              </span>
+              <span className="phase2-metric-item">
+                <b>{result?.unplaced?.length || 0}</b> unplaced
+              </span>
+              <span className="phase2-metric-item">
+                <b>{(currentSheetMetrics?.usableUtilizationPct || 0).toFixed(1)}%</b> usable
+              </span>
+              <span className="phase2-metric-item">
+                Used:{" "}
+                <b>
+                  {((currentSheetMetrics?.placedNetAreaMm2 || 0) / (unitFactor * unitFactor)).toFixed(
+                    displayUnit === "in" ? 2 : 0,
+                  )}
+                </b>{" "}
+                {displayUnit}² (
+                <b>
+                  {(currentSheetMetrics?.grossAreaMm2
+                    ? (currentSheetMetrics.placedNetAreaMm2 / currentSheetMetrics.grossAreaMm2) * 100
+                    : 0
+                  ).toFixed(1)}
+                  %
+                </b>
+                )
+              </span>
+              <span className="phase2-metric-item">
+                Wastage:{" "}
+                <b>
+                  {((currentSheetMetrics?.unusedGrossAreaMm2 || 0) / (unitFactor * unitFactor)).toFixed(
+                    displayUnit === "in" ? 2 : 0,
+                  )}
+                </b>{" "}
+                {displayUnit}² (
+                <b>
+                  {(currentSheetMetrics?.grossAreaMm2
+                    ? (currentSheetMetrics.unusedGrossAreaMm2 / currentSheetMetrics.grossAreaMm2) * 100
+                    : 0
+                  ).toFixed(1)}
+                  %
+                </b>
+                )
+              </span>
+              <span className="phase2-metric-item">
+                <b>{toDisplay(currentSheetMetrics?.occupiedLengthMm || 0, 2)}</b> {displayUnit} feed
+              </span>
+            </div>
+            {result && (
+              <button
+                className="phase2-button phase2-quiet"
+                style={{ height: 28, padding: "0 10px", fontSize: 11, flex: "none" }}
+                onClick={() => setResult(null)}
+              >
+                <RotateCcw size={12} /> Clear
+              </button>
+            )}
+          </footer>
+
         </section>
 
       </section>
-
-      <footer className="phase2-bottombar">
-        <div className="phase2-bottom-metrics">
-          <span>
-            <b>{result?.placements?.length || 0}</b> placed
-          </span>
-          <span>
-            <b>{result?.unplaced?.length || 0}</b> unplaced
-          </span>
-          <span>
-            <b>{(currentSheetMetrics?.usableUtilizationPct || 0).toFixed(1)}%</b> usable
-          </span>
-          <span>
-            Used: <b>{((currentSheetMetrics?.placedNetAreaMm2 || 0) / (unitFactor * unitFactor)).toFixed(displayUnit === "in" ? 2 : 0)}</b> {displayUnit}²
-          </span>
-          <span>
-            Wastage: <b>{((currentSheetMetrics?.unusedGrossAreaMm2 || 0) / (unitFactor * unitFactor)).toFixed(displayUnit === "in" ? 2 : 0)}</b> {displayUnit}² (
-            {(currentSheetMetrics?.grossAreaMm2 ? ((currentSheetMetrics.unusedGrossAreaMm2 / currentSheetMetrics.grossAreaMm2) * 100) : 0).toFixed(1)}%)
-          </span>
-          <span>
-            <b>{toDisplay(currentSheetMetrics?.occupiedLengthMm || 0, 2)}</b> {displayUnit} feed
-          </span>
-          {result && (
-            <button
-              className="phase2-button phase2-quiet"
-              style={{ height: 26, padding: "0 8px", fontSize: 11 }}
-              onClick={() => setResult(null)}
-            >
-              <RotateCcw size={12} /> Clear
-            </button>
-          )}
-        </div>
-        <div className="phase2-bottom-actions">
-          <button
-            className="phase2-button phase2-quiet"
-            onClick={() => setShortcutsOpen(true)}
-            title="Keyboard shortcuts (?)"
-            aria-label="Keyboard shortcuts"
-            style={{ width: 34, padding: 0 }}
-          >
-            <HelpCircle size={15} />
-          </button>
-          <button
-            className={`phase2-button phase2-quiet ${activePanel === "settings" ? "phase2-selected" : ""}`}
-            onClick={() => setActivePanel("settings")}
-            title="All Nesting Settings"
-          >
-            <Settings size={15} /> Settings
-          </button>
-          <button
-            className="phase2-button phase2-quiet"
-            onClick={() =>
-              downloadText(`${project.name || "dott-nest"}.dottnest`, serializeProject(project), "application/json")
-            }
-            title="Download portable .dottnest project backup"
-            aria-label="Download project backup"
-            style={{ width: 34, padding: 0 }}
-          >
-            <Save size={15} />
-          </button>
-          <button className="phase2-button phase2-quiet" onClick={resetProject} title="Start a new project">
-            <FilePlus2 size={15} /> New
-          </button>
-          <button
-            className="phase2-button phase2-primary"
-            onClick={() => setExportModalOpen(true)}
-            disabled={!result?.placements?.length}
-          >
-            <Download size={15} /> Export
-          </button>
-        </div>
-      </footer>
 
       {/* Unit Confirmation Modal */}
       {unitPrompt && (

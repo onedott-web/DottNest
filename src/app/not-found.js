@@ -10,11 +10,8 @@ export const metadata = {
 export default function NotFound() {
   return (
     <main className="dn-page dn-notfound">
-      <Link href="/" className="dn-brand">
-        <Image src="/dottnest-logo.png" alt="DottNest" width={32} height={32} />
-        <span>
-          Dott<em>Nest</em>
-        </span>
+      <Link href="/" className="dn-brand" aria-label="DottNest Home">
+        <Image src="/dottnest-wordmark.png" alt="DottNest" width={210} height={29} className="dn-wordmark-lg" />
       </Link>
       <span className="dn-eyebrow">ERROR · 404</span>
       <h1>

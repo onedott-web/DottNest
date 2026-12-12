@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, FilePlus2, FolderOpen, Layers } from "lucide-react";
 import { loadLatestProject } from "../features/project/storage.js";
 
 export default function RecentProjectCard() {
   const [saved, setSaved] = useState(null);
-  const [status, setStatus] = useState("idle"); // "idle" | "ready" | "error"
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -15,61 +14,40 @@ export default function RecentProjectCard() {
       .then((proj) => {
         if (!active) return;
         setSaved(proj || null);
-        setStatus("ready");
+        setReady(true);
       })
       .catch(() => {
-        if (active) setStatus("error");
+        if (active) setReady(true);
       });
     return () => {
       active = false;
     };
   }, []);
 
-  const partCount = saved?.parts?.length || 0;
-  const sheetW = Math.round(saved?.sheet?.widthMm || 1219);
-  const sheetH = Math.round(saved?.sheet?.heightMm || 2438);
-  const updatedLabel = saved?.updatedAt
-    ? new Date(saved.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
-    : null;
+  if (ready && saved) {
+    const partCount = saved.parts?.length || 0;
+    return (
+      <div className="dn-hero-utility">
+        <Link href="/workspace" className="dn-utility-link">
+          Resume &ldquo;{saved.name || "Untitled project"}&rdquo; ({partCount} part{partCount === 1 ? "" : "s"})
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link href="/workspace?dialog=open" className="dn-utility-link">
+          Open .dottnest file
+        </Link>
+      </div>
+    );
+  }
 
   return (
-    <div className="dn-quick-strip">
-      <div className="dn-quick-actions">
-        <Link className="dn-btn dn-btn-primary" href="/workspace?action=new">
-          <FilePlus2 size={16} /> New project
-        </Link>
-        <Link className="dn-btn dn-btn-secondary" href="/workspace?dialog=open">
-          <FolderOpen size={16} /> Open .dottnest
-        </Link>
-      </div>
-
-      <div className="dn-recent-inline">
-        {status === "ready" && saved ? (
-          <>
-            <span className="dn-recent-icon">
-              <Layers size={18} />
-            </span>
-            <div className="dn-recent-meta">
-              <strong>{saved.name || "Untitled project"}</strong>
-              <span>
-                {partCount} part{partCount === 1 ? "" : "s"} · {sheetW} × {sheetH} mm
-                {updatedLabel ? ` · Saved ${updatedLabel}` : ""}
-              </span>
-            </div>
-            <Link className="dn-btn dn-btn-secondary dn-btn-sm" href="/workspace">
-              Resume latest <ArrowRight size={14} />
-            </Link>
-          </>
-        ) : (
-          <span className="dn-recent-empty">
-            {status === "error"
-              ? "Local browser storage unavailable in this session — you can still open or export .dottnest files."
-              : status === "ready"
-                ? "No local project saved yet — start a new project or import a .dottnest file."
-                : "Checking local IndexedDB workspace…"}
-          </span>
-        )}
-      </div>
+    <div className="dn-hero-utility">
+      <Link href="/workspace?action=new" className="dn-utility-link">
+        New project
+      </Link>
+      <span aria-hidden="true">·</span>
+      <Link href="/workspace?dialog=open" className="dn-utility-link">
+        Open .dottnest file
+      </Link>
     </div>
   );
 }

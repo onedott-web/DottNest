@@ -23,11 +23,15 @@ export function PublicHeader({ activeRoute = "/" }) {
     <header className="dn-header">
       <div className="dn-wrap dn-header-inner">
         <div className="dn-brand-group">
-          <Link href="/" className="dn-brand">
-            <Image src="/dottnest-logo.png" alt="DottNest DN monogram" width={28} height={28} priority />
-            <span>
-              Dott<em>Nest</em>
-            </span>
+          <Link href="/" className="dn-brand" aria-label="DottNest Home">
+            <Image
+              src="/dottnest-wordmark.png"
+              alt="DottNest"
+              width={180}
+              height={25}
+              className="dn-wordmark"
+              priority
+            />
           </Link>
           <a
             href={BRAND.instagramUrl}
@@ -96,11 +100,14 @@ export function PublicFooter() {
     <footer className="dn-footer">
       <div className="dn-wrap dn-footer-grid">
         <div className="dn-footer-brand">
-          <Link href="/" className="dn-brand">
-            <Image src="/dottnest-logo.png" alt="DottNest" width={26} height={26} />
-            <span>
-              Dott<em>Nest</em>
-            </span>
+          <Link href="/" className="dn-footer-logo-pill" aria-label="DottNest Home">
+            <Image
+              src="/dottnest-wordmark-on-orange.png"
+              alt="DottNest"
+              width={178}
+              height={24}
+              className="dn-wordmark"
+            />
           </Link>
           <p>True-shape browser vector nesting for laser cutting and CNC sheets.</p>
           <a
@@ -111,7 +118,7 @@ export function PublicFooter() {
             aria-label="A product by OneDott on Instagram"
           >
             <span>A product by</span>
-            <Image src="/onedott-logo.png" alt="OneDott" width={92} height={24} />
+            <Image src="/onedott-logo-dark.png" alt="OneDott" width={92} height={28} />
           </a>
         </div>
 

@@ -1,3 +1,4 @@
+import "./help.css";
 import { getCanonicalUrl } from "../../config/brand.js";
 
 export const metadata = {

@@ -1,22 +1,43 @@
 :root {
-  --accent: #7bdcb5;
-  --accent-hover: #98e8c8;
-  --on-accent: #101413;
-  --app-bg: #101413;
-  --panel: #1a201e;
-  --canvas: #141917;
-  --raised: #222b27;
-  --border: #2b3531;
-  --text: #f0f5f2;
-  --muted: #a0b0a8;
-  --warning: #e8bc70;
-  --error: #f08080;
-  --info: #82b4ec;
-  --disabled: #68766f;
-  --sans: Arial,Helvetica,sans-serif;
-  --mono: "Courier New",monospace;
-  --serif: Georgia,"Times New Roman",serif;
-  color-scheme: dark;
+  --dn-bg: #FFFCF2;
+  --dn-surface: #FFFFFF;
+  --dn-subtle: #F2EEE5;
+  --dn-border: #CCC5B9;
+  --dn-text: #252422;
+  --dn-text-secondary: #403D39;
+  --dn-text-muted: #696259;
+  --dn-accent: #FB6107;
+  --dn-accent-hover: #FF7426;
+  --dn-accent-text: #A63A00;
+  --dn-selection: #FFECDF;
+  --dn-success: #15803D;
+  --dn-success-bg: #F0FDF4;
+  --dn-warning: #B45309;
+  --dn-warning-bg: #FFFBEB;
+  --dn-error: #DC2626;
+  --dn-error-bg: #FEF2F2;
+  --dn-footer-bg: #252422;
+  --dn-footer-text: #FFFCF2;
+  --dn-footer-muted: #CCC5B9;
+
+  --accent: var(--dn-accent);
+  --accent-hover: var(--dn-accent-hover);
+  --on-accent: #252422;
+  --app-bg: var(--dn-bg);
+  --panel: var(--dn-surface);
+  --canvas: var(--dn-subtle);
+  --raised: var(--dn-subtle);
+  --border: var(--dn-border);
+  --text: var(--dn-text);
+  --muted: var(--dn-text-muted);
+  --warning: var(--dn-warning);
+  --error: var(--dn-error);
+  --info: var(--dn-accent-text);
+  --disabled: #9E968B;
+  --sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --mono: var(--font-geist-mono), "Courier New", monospace;
+  --serif: Georgia, "Times New Roman", serif;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;
@@ -26,8 +47,8 @@ html {
 }
 body {
   margin: 0;
-  background: var(--app-bg);
-  color: var(--text);
+  background: var(--dn-bg);
+  color: var(--dn-text);
   font: 14px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -44,11 +65,11 @@ a {
   text-decoration: none;
 }
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--dn-accent-text);
   outline-offset: 2px;
 }
 ::selection {
-  background: #7bdcb555;
+  background: rgba(251, 97, 7, 0.24);
 }
 .wrap {
   width: min(1320px,calc(100% - 96px));

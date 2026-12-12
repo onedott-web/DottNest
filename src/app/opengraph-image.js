@@ -14,21 +14,22 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "56px 64px",
-          background: "#FFFFFF",
-          color: "#17221E",
+          background: "#FFFCF2",
+          color: "#252422",
           fontFamily: "sans-serif",
-          border: "16px solid #F7F8F9",
+          border: "16px solid #F2EEE5",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <div
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 10,
-                background: "#101413",
-                color: "#7BDCB5",
+                width: 46,
+                height: 46,
+                borderRadius: 999,
+                background: "#FFFFFF",
+                border: "2px solid #CCC5B9",
+                color: "#FB6107",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -36,18 +37,18 @@ export default function OpenGraphImage() {
                 fontSize: 22,
               }}
             >
-              DN
+              D
             </div>
             <div style={{ display: "flex", fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em" }}>
-              Dott<span style={{ color: "#176B50" }}>Nest</span>
+              Dott<span style={{ color: "#FB6107" }}>Nest</span>
             </div>
           </div>
           <div
             style={{
               padding: "8px 16px",
               borderRadius: 999,
-              background: "#E8F7F0",
-              color: "#176B50",
+              background: "#FFECDF",
+              color: "#A63A00",
               fontSize: 18,
               fontWeight: 600,
             }}
@@ -61,8 +62,8 @@ export default function OpenGraphImage() {
             <div style={{ fontSize: 58, fontWeight: 800, lineHeight: 1.06, letterSpacing: "-0.03em" }}>
               Precision in every placement.
             </div>
-            <div style={{ fontSize: 24, color: "#59665F", lineHeight: 1.4 }}>
-              True-shape laser & CNC vector nesting for SVG, DXF, and PDF layouts — directly in your browser.
+            <div style={{ fontSize: 24, color: "#403D39", lineHeight: 1.4 }}>
+              True-shape laser &amp; CNC vector nesting for SVG, DXF, and PDF layouts — directly in your browser.
             </div>
           </div>
 
@@ -71,8 +72,8 @@ export default function OpenGraphImage() {
               width: 390,
               height: 270,
               borderRadius: 14,
-              border: "2px solid #E1E6E9",
-              background: "#F7F8F9",
+              border: "2px solid #CCC5B9",
+              background: "#FFFFFF",
               padding: 20,
               display: "flex",
               flexDirection: "column",
@@ -85,8 +86,8 @@ export default function OpenGraphImage() {
                   width: 110,
                   height: 160,
                   borderRadius: 8,
-                  background: "#E8F7F0",
-                  border: "2px solid #176B50",
+                  background: "#FFECDF",
+                  border: "2px solid #FB6107",
                 }}
               />
               <div
@@ -94,8 +95,8 @@ export default function OpenGraphImage() {
                   width: 110,
                   height: 160,
                   borderRadius: 8,
-                  background: "#E0F2FE",
-                  border: "2px solid #0284C7",
+                  background: "#F2EEE5",
+                  border: "2px solid #403D39",
                 }}
               />
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -104,8 +105,8 @@ export default function OpenGraphImage() {
                     width: 100,
                     height: 74,
                     borderRadius: 8,
-                    background: "#FEF3C7",
-                    border: "2px solid #D97706",
+                    background: "#F2EEE5",
+                    border: "2px solid #403D39",
                   }}
                 />
                 <div
@@ -113,13 +114,13 @@ export default function OpenGraphImage() {
                     width: 100,
                     height: 74,
                     borderRadius: 8,
-                    background: "#EDE9FE",
-                    border: "2px solid #7C3AED",
+                    background: "#F2EEE5",
+                    border: "2px solid #403D39",
                   }}
                 />
               </div>
             </div>
-            <div style={{ fontSize: 15, color: "#59665F" }}>SVG · DXF R2000 · Vector PDF · Local-first</div>
+            <div style={{ fontSize: 15, color: "#696259" }}>SVG · DXF R2000 · Vector PDF · Local-first</div>
           </div>
         </div>
       </div>
