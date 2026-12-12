@@ -8,6 +8,6 @@ export default function robots() {
         allow: "/",
       },
     ],
-    sitemap: `${BRAND.siteOrigin.replace(/\/+$/, "")}/sitemap.xml`,
+    ...(BRAND.siteOrigin ? { sitemap: `${BRAND.siteOrigin}/sitemap.xml` } : {}),
   };
 }

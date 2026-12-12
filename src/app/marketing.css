@@ -1660,3 +1660,138 @@
     order: -1;
   }
 }
+
+/* Comprehensive Tablet & Mobile Responsiveness */
+.dn-formats-grid > div,
+.dn-formats-grid > aside {
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .dn-wrap {
+    width: min(1320px, calc(100% - 40px));
+  }
+  .dn-hero-v2 {
+    padding: 40px 0 48px;
+    gap: 32px;
+  }
+  .dn-project-grid {
+    gap: 20px;
+  }
+  .dn-crop-wide {
+    max-width: 480px;
+  }
+}
+
+@media (max-width: 720px) {
+  .dn-wrap {
+    width: calc(100% - 28px);
+  }
+  .dn-header-inner {
+    height: 60px;
+    gap: 10px;
+  }
+  .dn-brand-group {
+    gap: 8px;
+    min-width: 0;
+  }
+  .dn-brand img.dn-wordmark {
+    height: 20px;
+  }
+  .dn-by-onedott {
+    padding-left: 8px;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .dn-by-onedott img {
+    height: 16px;
+  }
+  .dn-hero-v2 {
+    padding: 28px 0 36px;
+    gap: 24px;
+  }
+  .dn-hero-copy h1 {
+    font-size: clamp(32px, 8.5vw, 44px);
+    margin: 12px 0 10px;
+  }
+  .dn-hero-desc {
+    font-size: 15.5px;
+    margin-bottom: 20px;
+  }
+  .dn-hero-actions .dn-btn {
+    flex: 1 1 150px;
+  }
+  .dn-hero-figcap {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dn-section {
+    padding: 42px 0;
+  }
+  .dn-section-head {
+    margin-bottom: 22px;
+  }
+  .dn-section-head h2 {
+    font-size: clamp(24px, 6.5vw, 32px);
+  }
+  .dn-section-head p {
+    font-size: 15px;
+  }
+  .dn-viewer-tabs {
+    display: flex;
+    width: 100%;
+  }
+  .dn-viewer-tab {
+    flex: 1 1 auto;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    text-align: center;
+  }
+  .dn-source-stage {
+    padding: 14px;
+  }
+  .dn-feature-copy h3 {
+    font-size: 22px;
+  }
+  .dn-feature-copy p {
+    font-size: 15px;
+  }
+  .dn-table th,
+  .dn-table td {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .dn-help-sidebar-box {
+    padding: 18px;
+  }
+  .dn-closing-band {
+    padding: 42px 0;
+  }
+  .dn-closing-inner {
+    padding: 24px 18px;
+    gap: 20px;
+  }
+  .dn-onedott-lockup {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .dn-brand img.dn-wordmark-lg,
+  .dn-wordmark-lg {
+    height: 22px;
+  }
+  .dn-closing-onedott {
+    height: 28px;
+  }
+  .dn-closing-cta {
+    width: 100%;
+  }
+  .dn-closing-cta .dn-btn {
+    flex: 1 1 140px;
+  }
+  .dn-footer {
+    padding: 36px 0 24px;
+  }
+  .dn-footer-grid {
+    gap: 22px;
+  }
+}

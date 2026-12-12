@@ -4,6 +4,11 @@ import "./marketing.css";
 import "./workspace/workspace.css";
 import { BRAND } from "../config/brand.js";
 
+const homeTitle = "DottNest | Free Laser Cutting Nesting Tool";
+const homeDescription =
+  "Nest letters, logos, and irregular shapes for laser cutting. DottNest is free to use and exports validated SVG, DXF, and vector PDF layouts.";
+const homeImage = BRAND.siteOrigin ? `${BRAND.siteOrigin}/og/dottnest-home.jpg` : undefined;
+
 const geistSans = Geist({
   subsets: ["latin"],
   variable: "--font-geist-sans",
@@ -23,30 +28,35 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata = {
-  metadataBase: new URL(BRAND.siteOrigin),
+  ...(BRAND.siteOrigin ? { metadataBase: new URL(BRAND.siteOrigin) } : {}),
   title: {
-    default: "DottNest — Free Laser Cutting Nesting Tool",
+    default: homeTitle,
     template: "%s",
   },
-  description:
-    "Arrange letters and irregular shapes with DottNest. Optimize material sheets, control spacing and export validated SVG, DXF and vector PDF layouts.",
+  description: homeDescription,
   applicationName: BRAND.productName,
   authors: [{ name: BRAND.publisherName, url: BRAND.publisherWebsite }],
   creator: BRAND.publisherName,
   publisher: BRAND.publisherName,
+  ...(process.env.VERCEL_ENV === "preview" ? { robots: { index: false, follow: false } } : {}),
   openGraph: {
     type: "website",
     locale: "en_US",
     siteName: BRAND.productName,
-    title: "DottNest — Free Laser Cutting Nesting Tool",
-    description:
-      "Arrange letters and irregular shapes with DottNest. Optimize material sheets, control spacing and export validated SVG, DXF and vector PDF layouts.",
+    title: homeTitle,
+    description: homeDescription,
+    ...(BRAND.siteOrigin ? { url: BRAND.siteOrigin } : {}),
+    ...(homeImage
+      ? { images: [{ url: homeImage, width: 1200, height: 630, alt: "DottNest free laser cutting nesting tool with a validated layout of nested letter shapes." }] }
+      : {}),
   },
   twitter: {
     card: "summary_large_image",
-    title: "DottNest — Free Laser Cutting Nesting Tool",
-    description:
-      "Arrange letters and irregular shapes with DottNest. Optimize material sheets, control spacing and export validated SVG, DXF and vector PDF layouts.",
+    title: homeTitle,
+    description: homeDescription,
+    ...(homeImage
+      ? { images: [{ url: homeImage, alt: "DottNest free laser cutting nesting tool with a validated layout of nested letter shapes." }] }
+      : {}),
   },
 };
 

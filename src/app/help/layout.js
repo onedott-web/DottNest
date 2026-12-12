@@ -1,12 +1,15 @@
 import "./help.css";
-import { getCanonicalUrl } from "../../config/brand.js";
+import { getPageMetadata } from "../../config/brand.js";
 
-export const metadata = {
-  title: "DottNest Help — Nesting, File Formats & Shortcuts",
+export const metadata = getPageMetadata({
+  title: "DottNest Help | Nesting, File Formats & Shortcuts",
   description:
-    "Learn how to import SVG and DXF, set sheet dimensions, manage parts, optimize nesting, resolve collisions and export cutting layouts.",
-  alternates: { canonical: getCanonicalUrl("/help") },
-};
+    "Learn to import SVG, DXF, and vector PDF, set up your sheet, resolve collisions, and export validated cutting layouts with DottNest.",
+  pathname: "/help",
+  image: "/og/dottnest-help.jpg",
+  imageAlt:
+    "DottNest Help Center for importing designs, nesting parts, validating layouts, and exporting files.",
+});
 
 export default function HelpLayout({ children }) {
   return children;

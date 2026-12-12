@@ -1,21 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Mail } from "lucide-react";
-import { BRAND, getCanonicalUrl } from "../config/brand.js";
+import { BRAND, getCanonicalUrl, getPageMetadata } from "../config/brand.js";
 import { PublicFooter, PublicHeader } from "./PublicChrome.js";
 import RecentProjectCard from "./RecentProjectCard.js";
 import HeroWorkspaceViewer from "./HeroWorkspaceViewer.js";
 import WorkshopViewer from "./WorkshopViewer.js";
 import CapabilitiesShowcase from "./CapabilitiesShowcase.js";
 
-export const metadata = {
-  title: "DottNest — Free Laser Cutting Nesting Tool",
+export const metadata = getPageMetadata({
+  title: "DottNest | Free Laser Cutting Nesting Tool",
   description:
-    "Arrange letters and irregular shapes with DottNest. Optimize material sheets, control spacing and export validated SVG, DXF and vector PDF layouts.",
-  alternates: {
-    canonical: getCanonicalUrl("/"),
-  },
-};
+    "Nest letters, logos, and irregular shapes for laser cutting. DottNest is free to use and exports validated SVG, DXF, and vector PDF layouts.",
+  pathname: "/",
+  image: "/og/dottnest-home.jpg",
+  imageAlt: "DottNest free laser cutting nesting tool with a validated layout of nested letter shapes.",
+});
 
 const formatRows = [
   ["SVG", "Vector curves, transforms & physical scale", "Cut / engrave contours (mm)"],
@@ -28,26 +28,41 @@ const formatRows = [
 ];
 
 export default function Home() {
+  const siteUrl = getCanonicalUrl("/");
+  const organization = {
+    "@type": "Organization",
+    "@id": `${BRAND.publisherWebsite}#organization`,
+    name: BRAND.publisherName,
+    url: BRAND.publisherWebsite,
+    sameAs: [BRAND.instagramUrl],
+  };
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: BRAND.productName,
-    description:
-      "Browser-based true-shape vector nesting tool for SVG, DXF, and vector PDF laser cutting and CNC layouts.",
-    url: getCanonicalUrl("/"),
-    applicationCategory: "DesignApplication",
-    operatingSystem: "Any (Web Browser)",
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-    },
-    publisher: {
-      "@type": "Organization",
-      name: BRAND.publisherName,
-      url: BRAND.instagramUrl || BRAND.publisherWebsite,
-      sameAs: BRAND.instagramUrl ? [BRAND.instagramUrl] : undefined,
-    },
+    "@graph": [
+      {
+        "@type": "WebSite",
+        ...(siteUrl ? { "@id": `${siteUrl}#website`, url: siteUrl } : {}),
+        name: BRAND.productName,
+        publisher: { "@id": `${BRAND.publisherWebsite}#organization` },
+      },
+      {
+        "@type": "SoftwareApplication",
+        name: BRAND.productName,
+        description:
+          "Browser-based true-shape nesting for laser cutting, including letter nesting, SVG nesting, and DXF nesting.",
+        ...(siteUrl ? { url: siteUrl } : {}),
+        applicationCategory: "DesignApplication",
+        operatingSystem: "Any (Web Browser)",
+        isAccessibleForFree: true,
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+        },
+        publisher: { "@id": `${BRAND.publisherWebsite}#organization` },
+      },
+      organization,
+    ],
   };
 
   return (
@@ -71,8 +86,8 @@ export default function Home() {
             </a>
             <h1>Better layouts for laser cutting.</h1>
             <p className="dn-hero-desc">
-              Import SVG, DXF, or PDF artwork, pack irregular parts around keep-out zones on sheets up to 4 × 8 ft,
-              and export validated cutting files directly in your browser.
+              DottNest is a free browser-based tool for nesting letters, logos, and irregular parts. Set your sheet size
+              and spacing, arrange your parts, and export validated SVG, DXF, or vector PDF layouts.
             </p>
             <div className="dn-hero-actions">
               <Link className="dn-btn dn-btn-primary" href="/workspace">
@@ -82,6 +97,7 @@ export default function Home() {
                 See a real layout
               </a>
             </div>
+            <p className="dn-hero-quiet">Free to use · Runs in your browser</p>
             <RecentProjectCard />
           </div>
 
@@ -98,7 +114,8 @@ export default function Home() {
               <h2>From source letters to a validated 18-part sheet.</h2>
               <p>
                 Step through the real <code>sample-letters-ABO.svg</code> job from source artwork to sheet setup and
-                validated true-shape placement.
+                validated true-shape placement. This 18-part example starts from three source letters and uses a
+                600 × 400 mm sheet.
               </p>
             </div>
           </div>
@@ -178,7 +195,24 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 5. OneDott full-width closing section */}
+      <section id="faq" className="dn-section dn-section-porcelain">
+        <div className="dn-wrap dn-faq-wrap">
+          <div className="dn-section-head">
+            <div>
+              <span className="dn-eyebrow">FAQ</span>
+              <h2>Frequently asked questions</h2>
+            </div>
+          </div>
+          <div className="dn-faq-list">
+            <details className="dn-faq-item">
+              <summary>Is DottNest free to use?</summary>
+              <p>Yes. DottNest is free to use for importing designs, nesting parts, and exporting validated layouts.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. OneDott full-width closing section */}
       <section className="dn-closing-band">
         <div className="dn-wrap dn-closing-inner">
           <div>
@@ -190,6 +224,7 @@ export default function Home() {
               <Image src="/onedott-logo.png" alt="OneDott" width={140} height={37} className="dn-closing-onedott" />
             </div>
             <h2>A product by OneDott.</h2>
+            <p>Precision in Every Placement.</p>
             <p>
               Built to make true-shape laser and CNC sheet layout straightforward, transparent, and local-first.
             </p>

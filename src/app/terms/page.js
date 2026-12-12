@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { BRAND, getCanonicalUrl } from "../../config/brand.js";
+import { BRAND, getPageMetadata } from "../../config/brand.js";
 import { PublicFooter, PublicHeader } from "../PublicChrome.js";
 
-export const metadata = {
-  title: "Terms of Use — DottNest",
-  description: "Read DottNest usage conditions and software limitations.",
-  alternates: { canonical: getCanonicalUrl("/terms") },
-};
+export const metadata = getPageMetadata({
+  title: "Terms of Use | DottNest",
+  description: "Read the terms for using DottNest and the limitations that apply when preparing and exporting cutting layouts.",
+  pathname: "/terms",
+  image: "/og/dottnest-brand.jpg",
+  imageAlt: "DottNest by OneDott, Precision in Every Placement.",
+});
 
 export default function TermsPage() {
   return (

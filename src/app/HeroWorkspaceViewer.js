@@ -75,7 +75,7 @@ export default function HeroWorkspaceViewer() {
       </div>
 
       <figcaption className="dn-hero-figcap">
-        <span className="dn-mono">{stepLabel}</span>
+        <span className="dn-mono" aria-live="polite">{stepLabel}</span>
         <button
           type="button"
           className="dn-demo-btn dn-replay-btn"
@@ -85,6 +85,10 @@ export default function HeroWorkspaceViewer() {
           <RotateCcw size={12} /> Replay
         </button>
       </figcaption>
+      <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.5, color: "var(--dn-text-muted)" }}>
+        Demo transcript: Letter-B is highlighted in the parts list, matched to its position on the sheet, then shown
+        with the validated layout status.
+      </p>
     </figure>
   );
 }

@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { BRAND, getCanonicalUrl } from "../../config/brand.js";
+import { BRAND, getPageMetadata } from "../../config/brand.js";
 import { PublicFooter, PublicHeader } from "../PublicChrome.js";
 
-export const metadata = {
-  title: "Privacy & Local Data — DottNest",
-  description: "Learn how DottNest handles local design files, browser storage and project backups.",
-  alternates: { canonical: getCanonicalUrl("/privacy") },
-};
+export const metadata = getPageMetadata({
+  title: "Privacy & Local Project Storage | DottNest",
+  description: "Learn how DottNest handles design files, browser-local project storage, and downloadable project backups.",
+  pathname: "/privacy",
+  image: "/og/dottnest-brand.jpg",
+  imageAlt: "DottNest by OneDott, Precision in Every Placement.",
+});
 
 export default function PrivacyPage() {
   return (
@@ -14,7 +16,7 @@ export default function PrivacyPage() {
       <PublicHeader activeRoute="/privacy" />
       <article className="dn-wrap dn-legal-article">
         <span className="dn-eyebrow">LEGAL &amp; DATA HANDLING · DRAFT FOR OWNER REVIEW</span>
-        <h1>Privacy &amp; Local Data</h1>
+        <h1>Privacy &amp; Local Project Storage</h1>
         <p>
           {BRAND.productName} (by {BRAND.publisherName}) is built around local, browser-side vector processing. This
           summary explains what happens to your design files and project data when you use the application.
@@ -39,7 +41,7 @@ export default function PrivacyPage() {
         <p>
           Loading the {BRAND.productName} web application makes standard HTTP requests to your hosting origin for page
           markup, stylesheets, scripts, fonts, and static assets. {BRAND.productName} does not set third-party
-          advertising cookies or require user accounts.
+          advertising cookies.
         </p>
 
         <h2>4. Deletion &amp; control</h2>

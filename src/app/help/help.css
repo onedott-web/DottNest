@@ -306,3 +306,44 @@
     display: block;
   }
 }
+
+@media (max-width: 720px) {
+  .dn-hc-hero {
+    padding: 30px 0 24px;
+  }
+  .dn-hc-lead {
+    font-size: 15px;
+    margin-bottom: 16px;
+  }
+  .dn-hc-search-box {
+    height: 44px;
+    padding: 0 12px;
+  }
+  .dn-hc-search-box input {
+    font-size: 14px;
+  }
+  .dn-hc-kbd {
+    display: none;
+  }
+  .dn-hc-walkthrough {
+    padding: 24px 0;
+  }
+  .dn-help-layout {
+    padding: 26px 0 42px;
+    gap: 18px;
+  }
+  .dn-guide-card {
+    padding: 18px 16px;
+  }
+  .dn-guide-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dn-guide-head h2 {
+    font-size: 18px;
+  }
+  .dn-guide-card p,
+  .dn-guide-card li {
+    font-size: 14.5px;
+  }
+}

@@ -34,3 +34,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Production SEO origin
+
+Set `NEXT_PUBLIC_SITE_ORIGIN` to the HTTPS origin of the deployed DottNest website. The app uses it for canonical URLs, social image URLs, and the sitemap. Until that production origin is configured, those absolute URLs are omitted rather than pointing at localhost or a preview host. Do not set this value to the OneDott homepage.
