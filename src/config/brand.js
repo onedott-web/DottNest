@@ -14,9 +14,7 @@ function getProductionOrigin(value) {
       host === "localhost" ||
       host === "127.0.0.1" ||
       host === "onedott.in" ||
-      host === "www.onedott.in" ||
-      host.endsWith(".vercel.app") ||
-      host.endsWith(".netlify.app")
+      host === "www.onedott.in"
     ) {
       return null;
     }
@@ -34,7 +32,9 @@ export const BRAND = Object.freeze({
   contactEmail: "helloonedott@gmail.com",
   instagramHandle: "@onedott.web",
   instagramUrl: "https://www.instagram.com/onedott.web/",
-  siteOrigin: getProductionOrigin(process.env.NEXT_PUBLIC_SITE_ORIGIN),
+  siteOrigin:
+    getProductionOrigin(process.env.NEXT_PUBLIC_SITE_ORIGIN) ||
+    "https://dott-nest.vercel.app",
   version: "0.1.0",
 });
 
