@@ -12,7 +12,7 @@ export const DEFAULT_SHEET = Object.freeze({
   id: "sheet-1",
   name: "Sheet 01",
   widthMm: 1219.2,
-  heightMm: 2438.4,
+  heightMm: 1219.2,
   marginMm: 0,
   gapMm: 2,
   materialLabel: "MDF / Acrylic",
