@@ -55,7 +55,7 @@ function buildVariants(part, allowedRotations, allowMirror, effectiveGap) {
   return variants;
 }
 
-function scoreLayout(placements, unplaced, sheetCount, objective) {
+function scoreLayout(placements, unplaced, sheetCount, objective, grainDirection = "none") {
   const unplacedCount = unplaced.length;
   let maxExtent = 0;
   let totalAreaExtent = 0;
@@ -67,7 +67,14 @@ function scoreLayout(placements, unplaced, sheetCount, objective) {
     sheetBounds.set(p.sheetIndex, sb);
   }
   for (const sb of sheetBounds.values()) {
-    maxExtent += objective === "strip" ? sb.maxX : sb.maxX + sb.maxY;
+    maxExtent +=
+      grainDirection === "y"
+        ? objective === "strip"
+          ? sb.maxY
+          : sb.maxY + sb.maxX
+        : objective === "strip"
+          ? sb.maxX
+          : sb.maxX + sb.maxY;
     totalAreaExtent += sb.maxX * sb.maxY;
   }
   return {
@@ -94,6 +101,7 @@ function evaluateOrder({
   maxSheets,
   holePacking,
   objective,
+  grainDirection = "none",
   lockedInstances = {},
   rotationBias = null,
 }) {
@@ -177,15 +185,23 @@ function evaluateOrder({
           keepOuts,
         });
 
-        // Sort candidates by objective (compact: min x+y, strip: min x then y)
+        // Sort candidates by objective (compact vs strip, horizontal vs vertical grain)
         candidates.sort((a, b) =>
-          objective === "strip"
-            ? a.x !== b.x
-              ? a.x - b.x
-              : a.y - b.y
-            : a.x + a.y !== b.x + b.y
-              ? a.x + a.y - (b.x + b.y)
-              : a.x - b.x,
+          grainDirection === "y"
+            ? objective === "strip"
+              ? a.y !== b.y
+                ? a.y - b.y
+                : a.x - b.x
+              : a.y + a.x !== b.y + b.x
+                ? a.y + a.x - (b.y + b.x)
+                : a.y - b.y
+            : objective === "strip"
+              ? a.x !== b.x
+                ? a.x - b.x
+                : a.y - b.y
+              : a.x + a.y !== b.x + b.y
+                ? a.x + a.y - (b.x + b.y)
+                : a.x - b.x,
         );
         // Keep all AABB-non-overlapping candidates + up to 350 NFP/concave candidates
         const prioritized = [];
@@ -233,9 +249,13 @@ function evaluateOrder({
           });
 
           const candScore =
-            objective === "strip"
-              ? compacted.x + variant.width + compacted.y * 0.002
-              : compacted.x + variant.width + (compacted.y + variant.height) + (compacted.x + compacted.y) * 0.05;
+            grainDirection === "y"
+              ? objective === "strip"
+                ? compacted.y + variant.height + compacted.x * 0.002
+                : compacted.y + variant.height + (compacted.x + variant.width) + (compacted.x + compacted.y) * 0.05
+              : objective === "strip"
+                ? compacted.x + variant.width + compacted.y * 0.002
+                : compacted.x + variant.width + (compacted.y + variant.height) + (compacted.x + compacted.y) * 0.05;
 
           if (!bestOnSheet || candScore < bestOnSheet.score) {
             bestOnSheet = {
@@ -291,7 +311,7 @@ function evaluateOrder({
   }
 
   const usedSheets = Math.max(placements.length ? 1 : 0, highestSheetUsed + 1);
-  const score = scoreLayout(placements, unplaced, usedSheets, objective);
+  const score = scoreLayout(placements, unplaced, usedSheets, objective, grainDirection);
   return { placements, unplaced, usedSheets, score, checks };
 }
 
@@ -325,8 +345,10 @@ export function runNestingSearch(parts, sheet, settings = {}, callbacks = {}) {
   const kerf = settings.kerfMm ?? 0;
   const effectiveGap = getEffectiveGap(sheet, settings);
   const maxSheets = settings.maxSheets ?? sheet.countLimit ?? 10;
-  const holePacking = Boolean(settings.holePacking);
-  const objective = settings.objective || "compact";
+  const holePacking = settings.holePacking ?? true;
+  const objective = settings.objective || "strip";
+  const grainDirection = settings.grainDirection || "none";
+  const rotationPolicy = settings.rotationPolicy || "auto";
   const seed = settings.seed ?? 42;
   const budgetMs =
     settings.budgetMs ??
@@ -354,17 +376,39 @@ export function runNestingSearch(parts, sheet, settings = {}, callbacks = {}) {
     })),
   );
 
-  const globalRotations = settings.rotations || rotationsForPolicy(settings.rotationPolicy, settings.grainDirection);
+  const rng = createRng(seed);
+  const globalRotations = settings.rotations || rotationsForPolicy(rotationPolicy, grainDirection);
   const variantsByPartId = new Map();
   for (const part of includedParts) {
-    const partRotations = part.rotationPolicy
-      ? rotationsForPolicy(part.rotationPolicy, settings.grainDirection)
+    const baseAngles = part.rotationPolicy
+      ? rotationsForPolicy(part.rotationPolicy, grainDirection)
       : globalRotations;
+    const partRotations = [...baseAngles];
+    if ((part.rotationPolicy || rotationPolicy) === "auto" && grainDirection === "none" && !settings.rotations) {
+      for (let r = 0; r < 3; r += 1) {
+        const randDeg = Math.round(rng() * 359);
+        if (!partRotations.includes(randDeg)) partRotations.push(randDeg);
+      }
+    }
     const allowMirror = Boolean(settings.allowMirror || part.allowMirror);
-    variantsByPartId.set(part.id, buildVariants(part, partRotations, allowMirror, effectiveGap));
+    const built = buildVariants(part, partRotations, allowMirror, effectiveGap);
+    built.sort((a, b) => {
+      const spaceA =
+        grainDirection === "y"
+          ? a.height * 10 + a.width
+          : objective === "strip"
+            ? a.width * 10 + a.height
+            : a.width * a.height;
+      const spaceB =
+        grainDirection === "y"
+          ? b.height * 10 + b.width
+          : objective === "strip"
+            ? b.width * 10 + b.height
+            : b.width * b.height;
+      return spaceA - spaceB;
+    });
+    variantsByPartId.set(part.id, built);
   }
-
-  const rng = createRng(seed);
   const n = queue.length;
 
   // Baseline orderings (indices into `queue`)
@@ -391,6 +435,7 @@ export function runNestingSearch(parts, sheet, settings = {}, callbacks = {}) {
       maxSheets,
       holePacking,
       objective,
+      grainDirection,
       lockedInstances: settings.lockedInstances || {},
       rotationBias: rotBias,
     });

@@ -13,7 +13,7 @@ export const DEFAULT_SHEET = Object.freeze({
   name: "Sheet 01",
   widthMm: 1219.2,
   heightMm: 2438.4,
-  marginMm: 5,
+  marginMm: 0,
   gapMm: 2,
   materialLabel: "MDF / Acrylic",
   keepOuts: [],
@@ -25,15 +25,15 @@ export const DEFAULT_SETTINGS = Object.freeze({
   gapMm: 2,
   kerfMm: 0,
   clearanceMode: "gap", // "gap" | "conservative"
-  rotationPolicy: "orthogonal", // "none" | "orthogonal" | "45deg" | "15deg"
+  rotationPolicy: "auto", // "auto" | "none" | "orthogonal" | "45deg" | "15deg"
   allowMirror: false,
-  holePacking: false,
+  holePacking: true,
   grainDirection: "none", // "none" | "x" | "y"
   budgetMode: "fast", // "fast" | "balanced" | "thorough"
   seed: 42,
   gaPopulation: 10,
   gaMutationRate: 60,
-  objective: "compact", // "compact" | "strip"
+  objective: "strip", // "strip" | "compact"
   sheetMode: "auto", // "auto" | "manual"
   maxSheets: 10,
   toleranceMm: 0.05,
@@ -43,8 +43,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
 });
 
 export function rotationsForPolicy(policy, grainDirection = "none") {
-  if (grainDirection === "x" || grainDirection === "y") {
+  if (grainDirection === "x") {
     return policy === "none" ? [0] : [0, 180];
+  }
+  if (grainDirection === "y") {
+    return policy === "none" ? [90] : [90, 270];
   }
   switch (policy) {
     case "none":
@@ -52,6 +55,8 @@ export function rotationsForPolicy(policy, grainDirection = "none") {
     case "45deg":
       return [0, 45, 90, 135, 180, 225, 270, 315];
     case "15deg":
+      return Array.from({ length: 24 }, (_, i) => i * 15);
+    case "auto":
       return Array.from({ length: 24 }, (_, i) => i * 15);
     case "orthogonal":
     default:

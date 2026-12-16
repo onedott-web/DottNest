@@ -1,0 +1,355 @@
+.canvasRoot {
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.canvasSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.isPaused * {
+  animation-play-state: paused !important;
+}
+
+.sheetSurface {
+  fill: #ffffff;
+  stroke: #252422;
+  stroke-width: 1.4;
+}
+
+.sheetCompleteBorder {
+  fill: none;
+  stroke: #fb6107;
+  stroke-width: 2.2;
+  opacity: 0;
+  animation: sheetCompletePulse 14s ease-in-out infinite;
+}
+
+.dimLine {
+  stroke: #76736e;
+  stroke-width: 1;
+}
+
+.dimText {
+  fill: #686560;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.regMark {
+  stroke: #403d39;
+  stroke-width: 1.1;
+  fill: none;
+}
+
+.partNeutral {
+  fill: #ece7dc;
+  stroke: #403d39;
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+}
+
+.partCharcoal {
+  fill: #252422;
+  stroke: #252422;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+}
+
+.partOutline {
+  fill: #ffffff;
+  stroke: #403d39;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+}
+
+/* Animated Parts: 14-second seamless cycle */
+.cycleFade {
+  animation: cycleOpacity 14s ease-in-out infinite;
+}
+
+.partBracket {
+  transform-origin: 533px 336px;
+  animation: placeBracket 14s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.partBadge {
+  transform-origin: 598px 215px;
+  animation: placeBadge 14s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.partTab {
+  transform-origin: 660px 348px;
+  animation: placeTab 14s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.activeFillBracket {
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+  animation: settleColorBracket 14s ease-in-out infinite;
+}
+
+.activeFillBadge {
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+  animation: settleColorBadge 14s ease-in-out infinite;
+}
+
+.activeFillTab {
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+  animation: settleColorTab 14s ease-in-out infinite;
+}
+
+.selBoxBracket {
+  animation: selOpacityBracket 14s ease-in-out infinite;
+}
+
+.selBoxBadge {
+  animation: selOpacityBadge 14s ease-in-out infinite;
+}
+
+.selBoxTab {
+  animation: selOpacityTab 14s ease-in-out infinite;
+}
+
+.statusDot {
+  animation: statusColor 14s ease-in-out infinite;
+}
+
+.statusLabel {
+  fill: #686560;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+
+@keyframes cycleOpacity {
+  0%,
+  93% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Part 1: L-bracket starts slightly outside bottom-right rotated 90deg, highlights, rotates and settles */
+@keyframes placeBracket {
+  0%,
+  8% {
+    transform: translate(28px, -18px) rotate(90deg);
+  }
+  26%,
+  100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+}
+
+@keyframes settleColorBracket {
+  0%,
+  5% {
+    fill: #ece7dc;
+    stroke: #403d39;
+  }
+  10%,
+  62% {
+    fill: #fb6107;
+    stroke: #a63a00;
+  }
+  70%,
+  100% {
+    fill: #ece7dc;
+    stroke: #403d39;
+  }
+}
+
+@keyframes selOpacityBracket {
+  0%,
+  6% {
+    opacity: 0;
+  }
+  11%,
+  28% {
+    opacity: 1;
+  }
+  33%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Part 2: Notched badge starts above-right rotated -90deg, highlights, slides in */
+@keyframes placeBadge {
+  0%,
+  26% {
+    transform: translate(-18px, -22px) rotate(-90deg);
+  }
+  44%,
+  100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+}
+
+@keyframes settleColorBadge {
+  0%,
+  22% {
+    fill: #ece7dc;
+    stroke: #403d39;
+  }
+  27%,
+  65% {
+    fill: #fb6107;
+    stroke: #a63a00;
+  }
+  73%,
+  100% {
+    fill: #252422;
+    stroke: #252422;
+  }
+}
+
+@keyframes selOpacityBadge {
+  0%,
+  24% {
+    opacity: 0;
+  }
+  29%,
+  46% {
+    opacity: 1;
+  }
+  51%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Part 3: Slotted tab starts tilted 28deg below, highlights, rotates and locks in */
+@keyframes placeTab {
+  0%,
+  44% {
+    transform: translate(-14px, 24px) rotate(24deg);
+  }
+  62%,
+  100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+}
+
+@keyframes settleColorTab {
+  0%,
+  40% {
+    fill: #ece7dc;
+    stroke: #403d39;
+  }
+  45%,
+  68% {
+    fill: #fb6107;
+    stroke: #a63a00;
+  }
+  75%,
+  100% {
+    fill: #ece7dc;
+    stroke: #403d39;
+  }
+}
+
+@keyframes selOpacityTab {
+  0%,
+  42% {
+    opacity: 0;
+  }
+  47%,
+  64% {
+    opacity: 1;
+  }
+  69%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes sheetCompletePulse {
+  0%,
+  66% {
+    opacity: 0;
+  }
+  72%,
+  84% {
+    opacity: 0.85;
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes statusColor {
+  0%,
+  66% {
+    fill: #fb6107;
+  }
+  72%,
+  94% {
+    fill: #218653;
+  }
+  100% {
+    fill: #fb6107;
+  }
+}
+
+@media (max-width: 1199px) {
+  .hideOnCompact {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycleFade,
+  .partBracket,
+  .partBadge,
+  .partTab,
+  .activeFillBracket,
+  .activeFillBadge,
+  .activeFillTab,
+  .selBoxBracket,
+  .selBoxBadge,
+  .selBoxTab,
+  .sheetCompleteBorder,
+  .statusDot {
+    animation: none !important;
+    transform: none !important;
+  }
+  .activeFillBracket {
+    fill: #ece7dc;
+    stroke: #403d39;
+  }
+  .activeFillBadge {
+    fill: #fb6107;
+    stroke: #a63a00;
+  }
+  .activeFillTab {
+    fill: #ece7dc;
+    stroke: #403d39;
+  }
+  .selBoxBracket,
+  .selBoxBadge,
+  .selBoxTab,
+  .sheetCompleteBorder {
+    opacity: 0 !important;
+  }
+}

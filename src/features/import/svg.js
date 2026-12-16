@@ -53,7 +53,9 @@ function isHiddenElement(element) {
   for (let current = element; current; current = current.parentElement) {
     const display = getInlineStyle(current, "display") ?? current.getAttribute("display");
     const visibility = getInlineStyle(current, "visibility") ?? current.getAttribute("visibility");
+    const opacity = getInlineStyle(current, "opacity") ?? current.getAttribute("opacity");
     if (display?.toLowerCase() === "none" || visibility?.toLowerCase() === "hidden") return true;
+    if (opacity !== null && opacity !== "" && Number(opacity) === 0) return true;
   }
   return false;
 }
@@ -355,7 +357,64 @@ export async function inspectSvgFile(file, options = {}) {
 
   const expanded = collectExpandedElements(svg, svg, [1, 0, 0, 1, 0, 0], new Set(), 0, diagnostics);
 
+function stitchOpenSvgCurves(openCurves, toleranceMm = 0.15) {
+  const remaining = openCurves.map((c) => {
+    const pts = c.points;
+    return {
+      ...c,
+      pts: [...pts],
+      start: pts[0],
+      end: pts[pts.length - 1],
+      closed: false,
+    };
+  });
+  const closed = [];
+  const stillOpen = [];
+
+  while (remaining.length > 0) {
+    const chain = remaining.shift();
+    let changed = true;
+    while (changed) {
+      changed = false;
+      if (chain.pts.length >= 3 && Math.hypot(chain.end.x - chain.start.x, chain.end.y - chain.start.y) <= toleranceMm) {
+        chain.closed = true;
+        closed.push(chain);
+        break;
+      }
+      for (let i = 0; i < remaining.length; i += 1) {
+        const cand = remaining[i];
+        if (Math.hypot(chain.end.x - cand.start.x, chain.end.y - cand.start.y) <= toleranceMm) {
+          chain.pts.push(...cand.pts.slice(1));
+          chain.end = cand.end;
+          remaining.splice(i, 1);
+          changed = true;
+          break;
+        }
+        if (Math.hypot(chain.end.x - cand.end.x, chain.end.y - cand.end.y) <= toleranceMm) {
+          const rev = [...cand.pts].reverse();
+          chain.pts.push(...rev.slice(1));
+          chain.end = cand.start;
+          remaining.splice(i, 1);
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (!chain.closed) {
+      if (chain.pts.length >= 3 && Math.hypot(chain.end.x - chain.start.x, chain.end.y - chain.start.y) <= toleranceMm) {
+        chain.closed = true;
+        closed.push(chain);
+      } else {
+        stillOpen.push(chain);
+      }
+    }
+  }
+
+  return { closed, stillOpen };
+}
+
   const closedContours = [];
+  const openCandidates = [];
   const openEngravePaths = [];
   let duplicateCount = 0;
 
@@ -382,7 +441,7 @@ export async function inspectSvgFile(file, options = {}) {
         const endpointsClose =
           points.length >= 3 &&
           Math.hypot(points[0].x - points[points.length - 1].x, points[0].y - points[points.length - 1].y) <=
-            Math.max(0.05, toleranceMm);
+            Math.max(0.15, toleranceMm);
         if (endpointsClose) {
           mmCurve.closed = true;
           mmCurve.segments.push({ type: "Z" });
@@ -395,10 +454,13 @@ export async function inspectSvgFile(file, options = {}) {
           diagnostics.push("Closed an open filled path along its endpoints to match SVG fill behavior.");
         } else {
           if (points.length >= 2) {
-            openEngravePaths.push({
+            openCandidates.push({
               points,
-              curve: { ...mmCurve, operation: "engrave" },
-              name: baseName || `Engrave ${openEngravePaths.length + 1}`,
+              curve: mmCurve,
+              element,
+              fillRule,
+              operation,
+              name: baseName,
             });
           }
           continue;
@@ -433,6 +495,43 @@ export async function inspectSvgFile(file, options = {}) {
         fillRule,
         operation,
         name: baseName ? `${baseName}${rawCurvePaths.length > 1 ? ` ${subIndex + 1}` : ""}` : null,
+      });
+    }
+  }
+
+  if (openCandidates.length > 0) {
+    const { closed: stitchedClosed, stillOpen } = stitchOpenSvgCurves(openCandidates, Math.max(0.15, toleranceMm));
+    if (stitchedClosed.length > 0) {
+      diagnostics.push(`Stitched ${stitchedClosed.length} closed contour(s) from open SVG segments.`);
+    }
+    for (const sc of stitchedClosed) {
+      const pts = sc.pts;
+      if (pts.length >= 3 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y) <= 0.15) {
+        pts.pop();
+      }
+      if (pts.length < 3) continue;
+      const areaMm2 = polygonArea(pts);
+      if (!(areaMm2 > 1e-6)) continue;
+      if (closedContours.some((existing) => contoursEquivalent(existing.points, pts, toleranceMm))) {
+        duplicateCount += 1;
+        continue;
+      }
+      closedContours.push({
+        points: pts,
+        curve: polygonToCurvePath(pts, true, sc.operation),
+        areaMm2,
+        signedArea: signedArea(pts),
+        element: sc.element,
+        fillRule: sc.fillRule,
+        operation: sc.operation,
+        name: sc.name,
+      });
+    }
+    for (const rem of stillOpen) {
+      openEngravePaths.push({
+        points: rem.pts,
+        curve: { ...rem.curve, operation: "engrave" },
+        name: rem.name || `Engrave ${openEngravePaths.length + 1}`,
       });
     }
   }

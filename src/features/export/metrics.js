@@ -23,6 +23,10 @@ export function computeSheetMetrics(project, result) {
     }, 0);
     const maxX = onSheet.reduce((m, p) => Math.max(m, p.bounds?.maxX ?? 0), 0);
     const occupiedLengthMm = onSheet.length ? Math.min(sheet.widthMm, maxX + (sheet.marginMm ?? 0)) : 0;
+    const occupiedAreaMm2 = onSheet.length ? occupiedLengthMm * sheet.heightMm : 0;
+    const occupiedUtilizationPct = grossAreaMm2 > 0 ? (occupiedAreaMm2 / grossAreaMm2) * 100 : 0;
+    const remainingSheetAreaMm2 = Math.max(0, grossAreaMm2 - occupiedAreaMm2);
+    const remainingSheetPct = grossAreaMm2 > 0 ? (remainingSheetAreaMm2 / grossAreaMm2) * 100 : 100;
     const grossUtilizationPct = grossAreaMm2 > 0 ? (placedNetAreaMm2 / grossAreaMm2) * 100 : 0;
     const usableUtilizationPct = usableAreaMm2 > 0 ? (placedNetAreaMm2 / usableAreaMm2) * 100 : 0;
     const unusedGrossAreaMm2 = Math.max(0, grossAreaMm2 - placedNetAreaMm2);
@@ -38,6 +42,10 @@ export function computeSheetMetrics(project, result) {
       grossUtilizationPct,
       usableUtilizationPct,
       occupiedLengthMm,
+      occupiedAreaMm2,
+      occupiedUtilizationPct,
+      remainingSheetAreaMm2,
+      remainingSheetPct,
     });
   }
 

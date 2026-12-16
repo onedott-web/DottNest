@@ -8,11 +8,21 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/features/core/units.test.js src/features/core/polygon.test.js src/features/import/svg-path.test.js src/features/import/svg-transform.test.js src/features/import/svg-viewport.test.js src/features/import/dxf.test.js src/features/nesting/engine.test.js src/features/phase2.test.js"
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "node prisma/seed.js"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "dotenv": "^18.0.10",
     "lucide-react": "^1.89.0",
     "next": "16.5.1",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -21,6 +31,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "prisma": "^7.10.1",
     "tailwindcss": "4.3.3"
   }
 }

@@ -1,0 +1,28 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
+export default function NotFound() {
+  return (
+    <main className="dn-page dn-notfound">
+      <Link href="/" className="dn-brand" aria-label="DottNest Home">
+        <Image src="/dottnest-wordmark.png" alt="DottNest" width={210} height={29} className="dn-wordmark-lg" />
+      </Link>
+      <span className="dn-eyebrow">ERROR · 404</span>
+      <h1>
+        This page isn&rsquo;t
+        <br />
+        <em>on the sheet.</em>
+      </h1>
+      <p>The address may have moved, or it may not exist.</p>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
+        <Link className="dn-btn dn-btn-primary" href="/">
+          Go home <ArrowRight size={16} />
+        </Link>
+        <Link className="dn-btn dn-btn-secondary" href="/workspace">
+          Open workspace
+        </Link>
+      </div>
+    </main>
+  );
+}
