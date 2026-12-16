@@ -42,6 +42,18 @@ enum OtpPurpose {
   PASSWORD_RESET
 }
 
+enum FeedbackCategory {
+  BUG
+  FEATURE
+  GENERAL
+}
+
+enum FeedbackStatus {
+  OPEN
+  REVIEWED
+  RESOLVED
+}
+
 model Profile {
   id            String        @id @db.Uuid
   email         String        @unique
@@ -50,6 +62,7 @@ model Profile {
   authProvider  String        @default("email") @map("auth_provider")
   emailVerified   Boolean       @default(false) @map("email_verified")
   termsAcceptedAt DateTime?     @map("terms_accepted_at")
+  deletedAt       DateTime?     @map("deleted_at")
   lastSignInAt    DateTime?     @map("last_sign_in_at")
   role          UserRole      @default(USER)
   status        AccountStatus @default(ACTIVE)
@@ -63,6 +76,7 @@ model Profile {
   activityLogs      UserActivityLog[]
   dailyUsage        UserDailyUsage[]
   workspaceSettings WorkspaceSettings?
+  feedbackEntries   FeedbackEntry[]
 
   @@index([role])
   @@index([status])
@@ -209,4 +223,20 @@ model EmailOtp {
 
   @@index([email, purpose, createdAt(sort: Desc)])
   @@map("email_otps")
+}
+
+model FeedbackEntry {
+  id        String           @id @default(cuid())
+  userId    String?          @map("user_id") @db.Uuid
+  email     String?
+  category  FeedbackCategory @default(GENERAL)
+  message   String
+  pagePath  String?          @map("page_path")
+  status    FeedbackStatus   @default(OPEN)
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user Profile? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("feedback_entries")
 }

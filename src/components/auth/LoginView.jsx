@@ -128,7 +128,10 @@ export default function LoginView({ nextPath = "/workspace", initialError = "" }
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo },
+        options: {
+          redirectTo,
+          queryParams: { prompt: "select_account" },
+        },
       });
       if (oauthError) {
         setError("Could not start Google sign-in. Please try again.");

@@ -11,6 +11,7 @@ import {
   Layers,
   LogOut,
   Menu,
+  MessageSquarePlus,
   ScrollText,
   Users,
   X,
@@ -24,6 +25,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard },
       { href: "/admin/logs", label: "Activity & Logs", icon: ScrollText },
+      { href: "/admin/feedback", label: "Feedback", icon: MessageSquarePlus },
     ],
   },
   {
@@ -48,6 +50,7 @@ function getPageTitle(pathname = "") {
   if (pathname.startsWith("/admin/plans")) return "Plans";
   if (pathname.startsWith("/admin/subscriptions")) return "Subscriptions & Seats";
   if (pathname.startsWith("/admin/logs")) return "Activity & Audit Logs";
+  if (pathname.startsWith("/admin/feedback")) return "User Feedback";
   return "Console";
 }
 

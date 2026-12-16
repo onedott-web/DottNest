@@ -7,6 +7,7 @@ import RecentProjectCard from "./RecentProjectCard";
 import HeroWorkspaceViewer from "./HeroWorkspaceViewer";
 import WorkshopViewer from "./WorkshopViewer";
 import CapabilitiesShowcase from "./CapabilitiesShowcase";
+import HomeFeedbackSection from "./HomeFeedbackSection";
 
 const formatRows = [
   ["SVG", "Vector curves, transforms & physical scale", "Cut / engrave contours (mm)"],
@@ -197,6 +198,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <HomeFeedbackSection />
 
       {/* 6. OneDott full-width closing section */}
       <section className="dn-closing-band">

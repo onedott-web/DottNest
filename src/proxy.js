@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PROTECTED_PAGE_PREFIXES = ["/workspace", "/admin"];
+const PROTECTED_PAGE_PREFIXES = ["/workspace", "/admin", "/account"];
 const PROTECTED_API_PREFIXES = ["/api/admin", "/api/seats"];
 const AUTH_PAGES = ["/login", "/signup"];
 
@@ -97,6 +97,7 @@ export const config = {
   matcher: [
     "/workspace/:path*",
     "/admin/:path*",
+    "/account/:path*",
     "/api/admin/:path*",
     "/api/seats/:path*",
     "/login",

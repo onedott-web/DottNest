@@ -70,6 +70,7 @@ import { loadLatestProject, saveAutosave } from "@/features/project/storage.js";
 import { extractWorkspaceSettingsFromState } from "@/features/settings/schema.js";
 import { useWorkspaceSettingsSync } from "@/features/settings/useWorkspaceSettingsSync.js";
 import { SettingsSyncControls, SettingsSyncModals } from "@/components/workspace/SettingsSyncControls.jsx";
+import ConfirmLogoutModal from "@/components/shared/ConfirmLogoutModal";
 
 const EMPTY_PROJECT = createProject();
 
@@ -414,6 +415,7 @@ function SheetPreview({
 export default function Workspace({ userId = "", userEmail = "", userRole = "USER" }) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const lastUsageFlushRef = useRef(0);
 
   useEffect(() => {
@@ -1582,7 +1584,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
           <button
             type="button"
             className="phase2-button phase2-quiet"
-            onClick={handleLogout}
+            onClick={() => setLogoutConfirmOpen(true)}
             disabled={loggingOut}
           >
             <LogOut size={15} /> {loggingOut ? "Signing out…" : "Logout"}
@@ -1713,7 +1715,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
           <button
             type="button"
             className="phase2-button phase2-quiet"
-            onClick={handleLogout}
+            onClick={() => setLogoutConfirmOpen(true)}
             disabled={loggingOut}
             title={userEmail ? `Sign out (${userEmail})` : "Sign out"}
             aria-label="Sign out"
@@ -3217,6 +3219,12 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
       )}
 
       {/* Export Modal */}
+      <ConfirmLogoutModal
+        open={logoutConfirmOpen}
+        loading={loggingOut}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={handleLogout}
+      />
       <SettingsSyncModals sync={settingsSync} />
       {exportModalOpen && (
         <div className="phase2-modal-backdrop">
