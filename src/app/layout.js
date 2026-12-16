@@ -38,6 +38,9 @@ export const metadata = {
   authors: [{ name: BRAND.publisherName, url: BRAND.publisherWebsite }],
   creator: BRAND.publisherName,
   publisher: BRAND.publisherName,
+  verification: {
+    google: "zj-UvfgQ2W9yNMRgvzS-RvQjCYwiTuFhZlJmvow-0WU",
+  },
   ...(process.env.VERCEL_ENV === "preview" ? { robots: { index: false, follow: false } } : {}),
   openGraph: {
     type: "website",
