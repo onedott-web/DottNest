@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Download,
   FilePlus2,
@@ -516,6 +517,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
   const [collisionDismissed, setCollisionDismissed] = useState(false);
   const [bulkQty, setBulkQty] = useState("");
   const [bulkMode, setBulkMode] = useState("set");
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const fileInputRef = useRef(null);
   const workerRef = useRef(null);
@@ -1470,7 +1472,11 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
       parts: cur.parts.map((part) => {
         if (applyToSelectedOnly && part.included === false) return part;
         const nextQty =
-          mode === "multiply" ? Math.min(500, Math.max(1, (part.quantity || 1) * qty)) : qty;
+          mode === "multiply"
+            ? Math.min(500, Math.max(1, (part.quantity || 1) * qty))
+            : mode === "subtract"
+              ? Math.max(1, (part.quantity || 1) - qty)
+              : qty;
         return { ...part, quantity: nextQty };
       }),
     }));
@@ -1479,7 +1485,9 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
     showMessage(
       mode === "multiply"
         ? `Multiplied quantity by ${qty}× for ${scopeLabel}.`
-        : `Set quantity to ${qty} for ${scopeLabel}.`,
+        : mode === "subtract"
+          ? `Reduced quantity by ${qty} for ${scopeLabel}.`
+          : `Set quantity to ${qty} for ${scopeLabel}.`,
       "success",
     );
   }
@@ -1891,60 +1899,89 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                     </button>
                   </div>
                   <div
-                    className="phase2-bulk-qty"
+                    className={`phase2-bulk-qty ${bulkOpen ? "is-open" : ""}`}
                     title={
                       includedCount > 0
                         ? `Applies to ${includedCount} selected part(s)`
                         : "Applies to all parts"
                     }
                   >
-                    <div className="phase2-bulk-qty-head">
+                    <button
+                      type="button"
+                      className="phase2-bulk-toggle"
+                      aria-expanded={bulkOpen}
+                      onClick={() => setBulkOpen((v) => !v)}
+                    >
                       <span className="phase2-bulk-qty-label">
                         Bulk quantity
                         <span className="phase2-bulk-scope-pill">
                           {includedCount > 0 ? `${includedCount} selected` : "All parts"}
                         </span>
                       </span>
-                      <div className="phase2-bulk-mode-toggle" role="group" aria-label="Quantity mode">
-                        <button
-                          type="button"
-                          className={`phase2-mode-btn ${bulkMode === "set" ? "is-active" : ""}`}
-                          onClick={() => setBulkMode("set")}
-                        >
-                          Exact
-                        </button>
-                        <button
-                          type="button"
-                          className={`phase2-mode-btn ${bulkMode === "multiply" ? "is-active" : ""}`}
-                          onClick={() => setBulkMode("multiply")}
-                        >
-                          Multiply
-                        </button>
+                      <ChevronDown size={15} className={`phase2-bulk-chevron ${bulkOpen ? "is-open" : ""}`} />
+                    </button>
+                    {bulkOpen && (
+                      <div className="phase2-bulk-dropdown">
+                        <div className="phase2-bulk-mode-toggle" role="group" aria-label="Quantity mode">
+                          <button
+                            type="button"
+                            className={`phase2-mode-btn ${bulkMode === "set" ? "is-active" : ""}`}
+                            onClick={() => setBulkMode("set")}
+                          >
+                            Exact
+                          </button>
+                          <button
+                            type="button"
+                            className={`phase2-mode-btn ${bulkMode === "multiply" ? "is-active" : ""}`}
+                            onClick={() => setBulkMode("multiply")}
+                          >
+                            Multiply ×
+                          </button>
+                          <button
+                            type="button"
+                            className={`phase2-mode-btn ${bulkMode === "subtract" ? "is-active" : ""}`}
+                            onClick={() => setBulkMode("subtract")}
+                          >
+                            Reduce −
+                          </button>
+                        </div>
+                        <div className="phase2-bulk-qty-controls">
+                          <input
+                            type="number"
+                            min={1}
+                            max={500}
+                            className="phase2-bulk-input"
+                            placeholder={
+                              bulkMode === "multiply"
+                                ? "Multiply by (e.g. 2)…"
+                                : bulkMode === "subtract"
+                                  ? "Reduce by (e.g. 1)…"
+                                  : "Set qty (e.g. 4)…"
+                            }
+                            value={bulkQty}
+                            aria-label="Bulk quantity or multiplier"
+                            onChange={(e) => setBulkQty(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") applyBulkQuantity(bulkMode);
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className={`phase2-bulk-btn phase2-bulk-btn-accent ${Number(bulkQty) >= 1 ? "is-ready" : ""}`}
+                            onClick={() => applyBulkQuantity(bulkMode)}
+                            title={
+                              bulkMode === "multiply"
+                                ? "Multiply selected quantities"
+                                : bulkMode === "subtract"
+                                  ? "Reduce selected quantities"
+                                  : "Set exact quantity for selected parts"
+                            }
+                          >
+                            Apply
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                    <div className="phase2-bulk-qty-controls">
-                      <input
-                        type="number"
-                        min={1}
-                        max={500}
-                        className="phase2-bulk-input"
-                        placeholder={bulkMode === "multiply" ? "Multiply by (e.g. 2)…" : "Set qty (e.g. 4)…"}
-                        value={bulkQty}
-                        aria-label="Bulk quantity or multiplier"
-                        onChange={(e) => setBulkQty(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") applyBulkQuantity(bulkMode);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className={`phase2-bulk-btn phase2-bulk-btn-accent ${Number(bulkQty) >= 1 ? "is-ready" : ""}`}
-                        onClick={() => applyBulkQuantity(bulkMode)}
-                        title={bulkMode === "multiply" ? "Multiply selected quantities" : "Set exact quantity for selected parts"}
-                      >
-                        Apply
-                      </button>
-                    </div>
+                    )}
                   </div>
                 </>
               )}
@@ -3235,10 +3272,10 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
               </button>
             </div>
             <div className="phase2-shortcut-grid">
-              <span>Start nesting</span><span className="phase2-kbd">Ctrl/Cmd + Enter</span>
-              <span>Save .dottnest project</span><span className="phase2-kbd">Ctrl/Cmd + S</span>
-              <span>Export modal</span><span className="phase2-kbd">Ctrl/Cmd + E</span>
-              <span>Undo / Redo</span><span className="phase2-kbd">Ctrl/Cmd + Z / Y</span>
+              <span>Start nesting</span><span className="phase2-kbd">Ctrl + Enter</span>
+              <span>Save .dottnest project</span><span className="phase2-kbd">Ctrl + S</span>
+              <span>Export modal</span><span className="phase2-kbd">Ctrl + E</span>
+              <span>Undo / Redo</span><span className="phase2-kbd">Ctrl + Z / Ctrl + Shift + Z</span>
               <span>Toggle grid</span><span className="phase2-kbd">G</span>
               <span>Rotate selected placement ±90°</span><span className="phase2-kbd">R / Shift + R</span>
               <span>Mirror selected (if allowed)</span><span className="phase2-kbd">M</span>

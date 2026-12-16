@@ -1991,9 +1991,9 @@
   font-size: 11.5px;
 }
 .phase2-list-actions .phase2-select-all-btn {
-  background: #fb6107;
-  color: #252422;
-  border: 1px solid #fb6107;
+  background: #252422;
+  color: #fffcf2;
+  border: 1px solid #252422;
   padding: 5px 11px;
   border-radius: 7px;
   font-size: 11px;
@@ -2002,9 +2002,9 @@
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .phase2-list-actions .phase2-select-all-btn:hover {
-  background: #ff7426;
-  border-color: #ff7426;
-  color: #252422;
+  background: #403d39;
+  border-color: #403d39;
+  color: #fffcf2;
   text-decoration: none;
 }
 .phase2-list-actions .phase2-clear-btn {
@@ -2025,17 +2025,44 @@
   text-decoration: none;
 }
 .phase2-bulk-qty {
+  width: 100%;
+  box-sizing: border-box;
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
   background: #faf7f0;
   border-bottom: 1px solid #e6dfd3;
-  padding: 10px 14px 11px;
+  padding: 0;
 }
-.phase2-bulk-qty-head {
+.phase2-bulk-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 9px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.phase2-bulk-toggle:hover {
+  background: #f2eee5;
+}
+.phase2-bulk-chevron {
+  color: #696259;
+  transition: transform 0.18s ease;
+}
+.phase2-bulk-chevron.is-open {
+  transform: rotate(180deg);
+}
+.phase2-bulk-dropdown {
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 2px 14px 12px;
 }
 .phase2-bulk-qty-label {
   display: inline-flex;
@@ -2057,35 +2084,41 @@
   font-weight: 600;
 }
 .phase2-bulk-mode-toggle {
-  display: inline-flex;
-  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
   background: #ede7dc;
-  padding: 2px;
+  padding: 3px;
   border-radius: 8px;
   border: 1px solid #dfd7c8;
 }
 .phase2-mode-btn {
-  height: 22px;
-  padding: 0 9px;
+  height: 25px;
+  padding: 0 6px;
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #696259;
+  color: #57524b;
   font-size: 10.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 .phase2-mode-btn:hover:not(.is-active) {
   color: #252422;
+  background: rgba(255, 255, 255, 0.55);
 }
 .phase2-mode-btn.is-active {
-  background: #ffffff;
-  color: #252422;
+  background: #252422;
+  color: #fffcf2;
   font-weight: 700;
-  box-shadow: 0 1px 2px rgba(37, 36, 34, 0.1);
 }
 .phase2-bulk-qty-controls {
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 7px;

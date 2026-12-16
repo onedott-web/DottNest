@@ -1,9 +1,11 @@
 .dn-admin-root {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr);
-  background: #fffcf2;
+  background: #faf7f0;
   color: #252422;
+  overflow-x: hidden;
 }
 
 .dn-admin-sidebar {
@@ -679,28 +681,43 @@
   }
 
   .dn-admin-content {
-    padding: 20px 16px 40px;
+    padding: 18px 14px max(36px, env(safe-area-inset-bottom));
+    min-width: 0;
   }
 }
 
 @media (max-width: 560px) {
   .dn-admin-kpis {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
 
   .dn-admin-card {
-    padding: 16px;
-    border-radius: 14px;
+    padding: 14px;
+    border-radius: 12px;
   }
 
   .dn-admin-toolbar {
     flex-direction: column;
     align-items: stretch;
+    gap: 10px;
   }
 
   .dn-admin-select,
   .dn-admin-input {
     width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .dn-admin-btn {
+    min-height: 42px;
+  }
+
+  .dn-admin-tabs {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .dn-chart-readout {

@@ -1,3 +1,4 @@
+import path from "node:path";
 import nodemailer from "nodemailer";
 
 let cachedTransporter = null;
@@ -42,10 +43,11 @@ export async function sendOtpEmail({ to, code, purpose }) {
   const subject = isReset
     ? `${code} is your DottNest password reset code`
     : `${code} is your DottNest verification code`;
+  const badge = isReset ? "PASSWORD RESET" : "EMAIL VERIFICATION";
   const heading = isReset ? "Reset your DottNest password" : "Verify your DottNest account";
   const intro = isReset
-    ? "Use the 6-digit code below to reset your password. This code expires in 10 minutes."
-    : "Use the 6-digit code below to verify your email address and activate your DottNest account. This code expires in 10 minutes.";
+    ? "Enter the 6-digit code below to reset your password. This code expires in 10 minutes."
+    : "Enter the 6-digit code below to verify your email address and activate your DottNest account. This code expires in 10 minutes.";
 
   const html = `
 <!DOCTYPE html>
@@ -56,31 +58,53 @@ export async function sendOtpEmail({ to, code, purpose }) {
   <title>${subject}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#FFFCF2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#252422;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:36px 16px;background-color:#FFFCF2;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background-color:#FFFFFF;border:1px solid #E5E3DF;border-radius:14px;overflow:hidden;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:500px;background-color:#FFFFFF;border:1px solid #E5E3DF;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(37,36,34,0.06);">
           <tr>
-            <td style="padding:24px 28px 18px;border-bottom:1px solid #F2EEE5;">
-              <span style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#252422;">Dott<span style="color:#FB6107;">Nest</span></span>
-              <span style="font-size:12px;color:#76736E;margin-left:8px;">by OneDott</span>
+            <td style="height:4px;background-color:#FB6107;font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding:22px 28px;border-bottom:1px solid #F2EEE5;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td align="left" style="vertical-align:middle;">
+                    <img src="cid:dottnest-wordmark" alt="DottNest" width="142" style="display:block;width:142px;height:auto;border:0;" />
+                  </td>
+                  <td align="right" style="vertical-align:middle;">
+                    <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#FFF4EC;border:1px solid #F4C095;color:#A63A00;font-size:10px;font-weight:700;letter-spacing:0.06em;">${badge}</span>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:26px 28px;">
-              <h1 style="margin:0 0 10px;font-size:20px;font-weight:700;color:#252422;">${heading}</h1>
-              <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#403D39;">${intro}</p>
-              <div style="background-color:#FFF4EC;border:1px solid #F4C095;border-radius:10px;padding:16px;text-align:center;margin:0 0 22px;">
-                <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:0.28em;color:#252422;">${code}</span>
+            <td style="padding:28px 28px 24px;">
+              <h1 style="margin:0 0 10px;font-size:21px;line-height:1.3;font-weight:700;color:#252422;">${heading}</h1>
+              <p style="margin:0 0 22px;font-size:14.5px;line-height:1.6;color:#403D39;">${intro}</p>
+              <div style="background-color:#FFF4EC;border:1px solid #F4C095;border-radius:12px;padding:18px 16px;text-align:center;margin:0 0 22px;">
+                <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#A63A00;margin-bottom:6px;">Your 6-digit code</div>
+                <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:32px;font-weight:700;letter-spacing:0.28em;color:#252422;">${code}</span>
               </div>
-              <p style="margin:0;font-size:12.5px;line-height:1.5;color:#76736E;">
-                If you did not request this code, you can safely ignore this email. Never share this code with anyone.
+              <p style="margin:0;font-size:12.5px;line-height:1.55;color:#76736E;">
+                If you did not request this code, you can safely ignore this email. For your security, never share this code with anyone.
               </p>
             </td>
           </tr>
           <tr>
-            <td style="padding:14px 28px;background-color:#FAF7F0;border-top:1px solid #F2EEE5;font-size:11.5px;color:#76736E;">
-              DottNest · True-shape nesting for laser cutting · helloonedott@gmail.com
+            <td style="padding:16px 28px;background-color:#FAF7F0;border-top:1px solid #F2EEE5;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td align="left" style="vertical-align:middle;">
+                    <span style="font-size:11.5px;color:#696259;">A product by</span>
+                    <img src="cid:onedott-logo" alt="OneDott" width="66" style="display:inline-block;vertical-align:middle;margin-left:6px;width:66px;height:auto;border:0;" />
+                  </td>
+                  <td align="right" style="vertical-align:middle;font-size:11.5px;color:#696259;">
+                    <a href="mailto:helloonedott@gmail.com" style="color:#A63A00;text-decoration:none;">helloonedott@gmail.com</a>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
         </table>
@@ -90,7 +114,7 @@ export async function sendOtpEmail({ to, code, purpose }) {
 </body>
 </html>`.trim();
 
-  const text = `${heading}\n\n${intro}\n\nYour code: ${code}\n\nIf you did not request this, you can safely ignore this email.`;
+  const text = `${heading}\n\n${intro}\n\nYour code: ${code}\n\nIf you did not request this, you can safely ignore this email.\n\nDottNest by OneDott · helloonedott@gmail.com`;
 
   await transporter.sendMail({
     from,
@@ -98,5 +122,17 @@ export async function sendOtpEmail({ to, code, purpose }) {
     subject,
     text,
     html,
+    attachments: [
+      {
+        filename: "dottnest-wordmark.png",
+        path: path.join(process.cwd(), "public", "dottnest-wordmark.png"),
+        cid: "dottnest-wordmark",
+      },
+      {
+        filename: "onedott-logo.png",
+        path: path.join(process.cwd(), "public", "onedott-logo.png"),
+        cid: "onedott-logo",
+      },
+    ],
   });
 }
