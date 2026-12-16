@@ -5,8 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   CreditCard,
+  Activity,
   LayoutDashboard,
   Layers,
   LogOut,
@@ -129,9 +129,6 @@ export default function AdminShell({ children, adminEmail = "" }) {
               </div>
             </div>
           ) : null}
-          <Link href="/workspace" className="dn-admin-btn">
-            <ArrowLeft size={16} /> Open Workspace
-          </Link>
           <button type="button" className="dn-admin-btn" onClick={handleSignOut}>
             <LogOut size={16} /> Sign out
           </button>
@@ -156,9 +153,7 @@ export default function AdminShell({ children, adminEmail = "" }) {
           </div>
 
           <div className="dn-admin-topbar-right">
-            <Link href="/workspace" className="dn-admin-btn">
-              <ArrowLeft size={15} /> Workspace
-            </Link>
+            <span className="dn-admin-health"><Activity size={14} /> Systems online</span>
           </div>
         </header>
 

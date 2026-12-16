@@ -84,7 +84,7 @@ export default function AdminAuditView() {
 
       {error ? <div className="dn-admin-pill dn-pill-danger">{error}</div> : null}
 
-      <div className="dn-admin-tabs" role="tablist" aria-label="Log categories">
+      <div className="dn-admin-category-switcher" role="tablist" aria-label="Log categories">
         <button
           type="button"
           role="tab"

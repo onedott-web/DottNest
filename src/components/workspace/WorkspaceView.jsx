@@ -1333,19 +1333,28 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
   useEffect(() => {
     const onKeyDown = (e) => {
       const tag = document.activeElement?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
+        document.activeElement?.isContentEditable
+      ) return;
       const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
 
-      if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) {
+      if (mod && key === "i" && !busy) {
+        e.preventDefault();
+        fileInputRef.current?.click();
+      } else if (mod && key === "z" && !e.shiftKey) {
         e.preventDefault();
         undo();
-      } else if (mod && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) {
+      } else if (mod && (key === "y" || (key === "z" && e.shiftKey))) {
         e.preventDefault();
         redo();
-      } else if (mod && e.key.toLowerCase() === "s") {
+      } else if (mod && key === "s") {
         e.preventDefault();
         downloadText(`${project.name || "dott-nest"}.dottnest`, serializeProject(project), "application/json");
-      } else if (mod && e.key.toLowerCase() === "e") {
+      } else if (mod && key === "e") {
         e.preventDefault();
         setExportModalOpen(true);
       } else if (mod && e.key === "Enter") {
@@ -1377,8 +1386,8 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
       }
     };
     window.addEventListener("keydown", onKeyDown);
-  return () => window.removeEventListener("keydown", onKeyDown);
-  }, [undo, redo, project, runNesting, selectedInstanceId, transformSelectedPlacement]);
+      return () => window.removeEventListener("keydown", onKeyDown);
+  }, [undo, redo, project, runNesting, selectedInstanceId, transformSelectedPlacement, busy]);
 
   function addKeepOutRect() {
     const x = 10;
@@ -1634,7 +1643,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
           />
         </Link>
         <span className="phase2-divider" />
-        <button className="phase2-button phase2-import" onClick={() => fileInputRef.current?.click()} disabled={busy}>
+        <button className="phase2-button phase2-import" onClick={() => fileInputRef.current?.click()} disabled={busy} title="Import design (Ctrl+I)">
           <FileUp size={16} /> {busy ? "Working…" : "Import SVG / DXF"}
         </button>
         <button
@@ -3272,10 +3281,12 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
               </button>
             </div>
             <div className="phase2-shortcut-grid">
-              <span>Start nesting</span><span className="phase2-kbd">Ctrl + Enter</span>
-              <span>Save .dottnest project</span><span className="phase2-kbd">Ctrl + S</span>
-              <span>Export modal</span><span className="phase2-kbd">Ctrl + E</span>
-              <span>Undo / Redo</span><span className="phase2-kbd">Ctrl + Z / Ctrl + Shift + Z</span>
+              <span>Import SVG, DXF, or project</span><span className="phase2-kbd">Ctrl + I (Cmd on Mac)</span>
+              <span>Undo</span><span className="phase2-kbd">Ctrl + Z (Cmd on Mac)</span>
+              <span>Redo</span><span className="phase2-kbd">Ctrl/Cmd + Y or Ctrl/Cmd + Shift + Z</span>
+              <span>Save .dottnest project</span><span className="phase2-kbd">Ctrl + S (Cmd on Mac)</span>
+              <span>Open export options</span><span className="phase2-kbd">Ctrl + E (Cmd on Mac)</span>
+              <span>Start nesting</span><span className="phase2-kbd">Ctrl + Enter (Cmd on Mac)</span>
               <span>Toggle grid</span><span className="phase2-kbd">G</span>
               <span>Rotate selected placement ±90°</span><span className="phase2-kbd">R / Shift + R</span>
               <span>Mirror selected (if allowed)</span><span className="phase2-kbd">M</span>

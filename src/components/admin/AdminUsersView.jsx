@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, RefreshCw, Search } from "lucide-react";
+import { Eye, RefreshCw, Search } from "lucide-react";
 import { formatDuration, getUserInitials } from "./AdminCharts";
 
 export default function AdminUsersView() {
@@ -189,8 +189,13 @@ export default function AdminUsersView() {
                   </td>
                   <td>{u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleString() : "—"}</td>
                   <td>
-                    <Link href={`/admin/users/${u.id}`} className="dn-admin-btn">
-                      View logs <ArrowRight size={14} />
+                    <Link
+                      href={`/admin/users/${u.id}`}
+                      className="dn-admin-btn dn-admin-icon-btn"
+                      aria-label={`View logs for ${u.fullName || u.email}`}
+                      title="View user logs"
+                    >
+                      <Eye size={17} aria-hidden="true" />
                     </Link>
                   </td>
                 </tr>
