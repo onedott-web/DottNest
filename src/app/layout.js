@@ -4,9 +4,9 @@ import "./marketing.css";
 import "./workspace/workspace.css";
 import { BRAND } from "../config/brand.js";
 
-const homeTitle = "DottNest | Free Laser Cutting Nesting Tool";
+const homeTitle = "DottNest — Free Laser Cutting Nesting Software";
 const homeDescription =
-  "Nest letters, logos, and irregular shapes for laser cutting. DottNest supports SVG and ASCII DXF and exports validated production layouts.";
+  "Arrange letters and irregular parts efficiently for laser cutting with DottNest, a browser-based nesting tool by OneDott. Optimize material usage and export nested layouts.";
 const homeImage = BRAND.siteOrigin ? `${BRAND.siteOrigin}/og/dottnest-home.jpg` : undefined;
 
 const geistSans = Geist({

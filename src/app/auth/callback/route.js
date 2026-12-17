@@ -9,7 +9,15 @@ export async function GET(request) {
   const otpType = searchParams.get("type");
   const oauthError = searchParams.get("error");
   const next = searchParams.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/workspace";
+  let safeNext = "/workspace";
+  if (next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\")) {
+    try {
+      const candidate = new URL(next, origin);
+      if (candidate.origin === origin) safeNext = `${candidate.pathname}${candidate.search}`;
+    } catch {
+      // Keep the default workspace destination for malformed return paths.
+    }
+  }
 
   if (oauthError) {
     const mapped = oauthError === "access_denied" ? "oauth_cancelled" : "oauth_callback_failed";

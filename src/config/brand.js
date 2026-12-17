@@ -33,16 +33,23 @@ export const BRAND = Object.freeze({
   instagramHandle: "@onedott.web",
   instagramUrl: "https://www.instagram.com/onedott.web/",
   siteOrigin:
+    getProductionOrigin(process.env.NEXT_PUBLIC_SITE_URL) ||
     getProductionOrigin(process.env.NEXT_PUBLIC_SITE_ORIGIN) ||
-    "https://dott-nest.vercel.app",
+    "https://dottnest.com",
   version: "0.1.0",
 });
 
 export function getCanonicalUrl(pathname = "/") {
   if (!BRAND.siteOrigin) return null;
-  const base = BRAND.siteOrigin.replace(/\/+$/, "");
-  const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
-  return `${base}${path}`;
+  try {
+    const base = new URL(BRAND.siteOrigin);
+    const path = `/${String(pathname).replace(/^\/+|\/+$/g, "")}`;
+    const url = new URL(path, `${base.origin}/`);
+    if (url.origin !== base.origin) return null;
+    return url.pathname === "/" ? url.origin : `${url.origin}${url.pathname}`;
+  } catch {
+    return null;
+  }
 }
 
 export function getPageMetadata({ title, description, pathname, image, imageAlt, noindex = false }) {

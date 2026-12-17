@@ -51,7 +51,10 @@ export default function LoginView({ nextPath = "/workspace", initialError = "" }
   const [info, setInfo] = useState("");
   const [needsVerify, setNeedsVerify] = useState(false);
 
-  const safeNext = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/workspace";
+  const safeNext =
+    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.includes("\\")
+      ? nextPath
+      : "/workspace";
 
   useEffect(() => {
     if (initialError && typeof window !== "undefined") {

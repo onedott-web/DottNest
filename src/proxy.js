@@ -86,7 +86,9 @@ export async function proxy(request) {
     }
     const nextParam = request.nextUrl.searchParams.get("next");
     const target =
-      nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/workspace";
+      nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") && !nextParam.includes("\\")
+        ? nextParam
+        : "/workspace";
     return NextResponse.redirect(new URL(target, request.url));
   }
 

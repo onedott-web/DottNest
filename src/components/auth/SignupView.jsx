@@ -37,7 +37,10 @@ export default function SignupView({ nextPath = "/workspace" }) {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
 
-  const safeNext = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/workspace";
+  const safeNext =
+    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.includes("\\")
+      ? nextPath
+      : "/workspace";
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;

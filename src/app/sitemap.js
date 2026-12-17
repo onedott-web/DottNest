@@ -1,9 +1,9 @@
 import { getCanonicalUrl } from "../config/brand.js";
 
 export default function sitemap() {
-  if (!getCanonicalUrl("/")) return [];
-
   const routes = ["/", "/help", "/privacy", "/terms"];
+  if (!routes.every((route) => getCanonicalUrl(route))) return [];
+
   return routes.map((route) => ({
     url: getCanonicalUrl(route),
     changeFrequency: route === "/" ? "weekly" : "monthly",

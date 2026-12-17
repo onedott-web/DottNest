@@ -28,18 +28,18 @@ export default function Home() {
     "@graph": [
       {
         "@type": "WebSite",
-        ...(siteUrl ? { "@id": `${siteUrl}#website`, url: siteUrl } : {}),
+        ...(siteUrl ? { "@id": `${siteUrl}/#website`, url: siteUrl } : {}),
         name: BRAND.productName,
         publisher: { "@id": `${BRAND.publisherWebsite}#organization` },
       },
       {
         "@type": "SoftwareApplication",
+        ...(siteUrl ? { "@id": `${siteUrl}/#software`, url: siteUrl } : {}),
         name: BRAND.productName,
         description:
-          "Browser-based true-shape nesting for laser cutting, including letter nesting, SVG nesting, and DXF nesting.",
-        ...(siteUrl ? { url: siteUrl } : {}),
+          "Free browser-based nesting software for laser cutting letters and irregular parts, with material optimization and validated layout exports.",
         applicationCategory: "DesignApplication",
-        operatingSystem: "Any (Web Browser)",
+        operatingSystem: "Web browser",
         isAccessibleForFree: true,
         offers: {
           "@type": "Offer",
