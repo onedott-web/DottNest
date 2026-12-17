@@ -765,33 +765,30 @@
   z-index: 3;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(6px);
-  border: 1px solid #d5e0da;
-  border-radius: 8px;
-  box-shadow: 0 4px 14px rgba(20, 34, 26, 0.1);
-  font-size: 11px;
-  color: #24362c;
+  gap: 12px;
+  padding: 8px 14px;
+  max-width: calc(100% - 28px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1px solid #e6dfd3;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(37, 36, 34, 0.12);
+  font-size: 12px;
+  color: #252422;
 }
 .phase2-canvas-hud strong {
-  color: #18734f;
+  color: #252422;
+}
+.phase2-canvas-hud .phase2-spin {
+  color: #fb6107;
 }
 .phase2-canvas-hud button {
-  height: 24px;
-  padding: 0 7px;
-  border: 1px solid #dce5df;
-  border-radius: 5px;
-  background: #fff;
-  color: #34483c;
-  font-size: 11px;
-  font-weight: 600;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
   cursor: pointer;
-}
-.phase2-canvas-hud button:hover {
-  background: #f2f8f4;
-  border-color: #a9d2bc;
 }
 .phase2-zoom-tools {
   position: absolute;
@@ -1508,10 +1505,11 @@
 }
 .phase2-nesting-banner {
   position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
+  top: auto;
+  bottom: 14px;
+  left: 14px;
+  transform: none;
+  z-index: 6;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2329,13 +2327,29 @@
 
 /* Account Settings Sync Controls */
 .phase2-settings-sync {
-  margin-top: 14px;
-  padding-top: 14px;
-  padding-bottom: 10px;
-  border-top: 1px solid #e6dfd3;
+  margin: 14px 14px 16px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #e6dfd3;
+  background: #faf7f0;
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.phase2-canvas-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.phase2-canvas-header-left .phase2-sheet-tabs {
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  gap: 6px;
 }
 
 .phase2-sync-remote-banner {
@@ -2538,6 +2552,44 @@
 
 .phase2-spin {
   animation: phase2Spin 0.9s linear infinite;
+}
+
+.phase2-sheet-wrap.is-multi {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: max-content;
+  gap: 28px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.phase2-sheet-item {
+  flex: 0 0 auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.phase2-sheet-item .phase2-sheet {
+  height: calc(100% - 24px);
+  width: auto;
+  aspect-ratio: var(--sheet-ratio);
+}
+
+.phase2-sheet-item-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  color: #403d39;
+  padding: 0 2px;
 }
 
 @keyframes phase2Spin {

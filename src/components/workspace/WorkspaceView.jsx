@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   AlertTriangle,
+  Archive,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -14,10 +15,12 @@ import {
   Copy,
   Download,
   FilePlus2,
+  FileCode2,
   FileUp,
   Grid2X2,
   HelpCircle,
   Info,
+  Layers,
   Loader2,
   Lock,
   LogOut,
@@ -66,6 +69,7 @@ import {
   exportSheetToDxf,
   exportSheetToSvg,
 } from "@/features/export/vectors.js";
+import { buildZipArchive } from "@/features/export/zip.js";
 import { loadLatestProject, saveAutosave } from "@/features/project/storage.js";
 import { extractWorkspaceSettingsFromState } from "@/features/settings/schema.js";
 import { useWorkspaceSettingsSync } from "@/features/settings/useWorkspaceSettingsSync.js";
@@ -469,6 +473,8 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
 
   const handleLogout = useCallback(async () => {
     setLoggingOut(true);
+    finishWithBestRef.current = finishWithResult;
+
     try {
       const deltaSeconds = Math.max(0, Math.round((Date.now() - lastUsageFlushRef.current) / 1000));
       if (deltaSeconds >= 5) {
@@ -513,6 +519,8 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportFileName, setExportFileName] = useState("dott-nest-layout");
   const [exportFormat, setExportFormat] = useState("svg");
+  const [exportScope, setExportScope] = useState("all"); // "all" | "selected"
+  const [exportSelectedSheets, setExportSelectedSheets] = useState([0]);
   const [exportIncludeRef, setExportIncludeRef] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [activePanel, setActivePanel] = useState("parts"); // "parts" | "settings" | "keepout"
@@ -524,6 +532,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
   const fileInputRef = useRef(null);
   const workerRef = useRef(null);
   const preNestSnapshotRef = useRef(null);
+  const latestBestRef = useRef(null);
   const toastTimersRef = useRef(new Map());
   const projectRef = useRef(project);
   const resultRef = useRef(result);
@@ -915,6 +924,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
     if (!selectedFiles.length) return;
     showMessage("");
     setBusy(true);
+
     try {
       if (selectedFiles.length === 1 && selectedFiles[0].name.toLowerCase().endsWith(".dottnest")) {
         const file = selectedFiles[0];
@@ -939,7 +949,9 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
             appendImportedItems(imported, file.name, { replace });
           }
         } else if (ext === "dxf") {
-          try {
+          finishWithBestRef.current = finishWithResult;
+
+    try {
             const imported = await inspectDxfFile(file, {
               toleranceMm: project.settings?.toleranceMm ?? 0.05,
               stitchLines: true,
@@ -970,6 +982,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
   async function confirmUnitPrompt() {
     if (!unitPrompt) return;
     setBusy(true);
+
     try {
       const { file, format, unit } = unitPrompt;
       const imported =
@@ -1017,6 +1030,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
     const inputRevision = project.revision;
     const settingsHash = computeSettingsHash(project.sheet, project.settings || {});
     preNestSnapshotRef.current = { project, result };
+    latestBestRef.current = null;
     const budgetMode = project.settings?.budgetMode || "fast";
     const maxTrials = budgetMode === "thorough" ? 48 : budgetMode === "balanced" ? 24 : 8;
     setBusy(true);
@@ -1063,6 +1077,13 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
             placedCount: data.placedCount,
           }));
         } else if (data.type === "best") {
+          latestBestRef.current = {
+            placements: data.placements,
+            unplaced: data.unplaced,
+            usedSheets: data.usedSheets,
+            evaluations: 1,
+            elapsedMs: 0,
+          };
           setResult((prev) => ({
             ...(prev || {}),
             placements: data.placements,
@@ -1124,9 +1145,36 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
   }, [includedParts, project, pushHistory, result, showMessage]);
 
   const stopKeepBest = () => {
-    if (workerRef.current && nestingJob) {
-      workerRef.current.postMessage({ type: "stopKeepBest", jobId: nestingJob.jobId });
+    if (!nestingJob) return;
+    if (!latestBestRef.current) {
+      showMessage("Still searching for the first valid layout…", "info");
+      return;
     }
+    if (workerRef.current) {
+      workerRef.current.terminate();
+      workerRef.current = null;
+    }
+    const best = latestBestRef.current;
+    latestBestRef.current = null;
+    const nextProject = {
+      ...projectRef.current,
+      placements: best.placements,
+      unplaced: best.unplaced,
+      revision: projectRef.current.revision + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    const validation = revalidatePlacements(best.placements, best.unplaced, nextProject);
+    setProject(nextProject);
+    setResult({
+      placements: best.placements,
+      unplaced: best.unplaced,
+      usedSheets: best.usedSheets || 1,
+      validation,
+    });
+    setActiveSheetIndex(0);
+    setBusy(false);
+    setNestingJob(null);
+    showMessage(`Stopped and kept best layout (${best.placements.length} part(s) placed).`, "info");
   };
 
   const cancelNesting = () => {
@@ -1444,7 +1492,56 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
       .replace(/^-+|-+$/g, "") || "dott-nest-layout";
     const baseName = rawBase.toLowerCase();
 
-    if (exportFormat === "svg") {
+    if (sheetCount > 1 && exportScope === "all") {
+      const files = Array.from({ length: sheetCount }, (_, i) => {
+        const sheetNum = String(i + 1).padStart(2, "0");
+        if (exportFormat === "svg") {
+          return {
+            name: `${baseName}-sheet-${sheetNum}.svg`,
+            content: exportSheetToSvg(project, result.placements, i, {
+              includeSheetReference: exportIncludeRef,
+            }),
+          };
+        }
+        return {
+          name: `${baseName}-sheet-${sheetNum}.dxf`,
+          content: exportSheetToDxf(project, result.placements, i),
+        };
+      });
+      const zipBytes = buildZipArchive(files);
+      const blob = new Blob([zipBytes], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${baseName}-all-sheets.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showMessage(`Exported all ${sheetCount} sheets as ${exportFormat.toUpperCase()} in a ZIP archive.`, "success");
+    } else if (sheetCount > 1 && exportScope === "selected") {
+      const chosenIndices = exportSelectedSheets
+        .filter((i) => i >= 0 && i < sheetCount)
+        .sort((a, b) => a - b);
+      if (!chosenIndices.length) {
+        showMessage("Select at least one sheet to download.", "warning");
+        return;
+      }
+      for (const i of chosenIndices) {
+        const sheetNum = String(i + 1).padStart(2, "0");
+        if (exportFormat === "svg") {
+          const svg = exportSheetToSvg(project, result.placements, i, {
+            includeSheetReference: exportIncludeRef,
+          });
+          downloadText(`${baseName}-sheet-${sheetNum}.svg`, svg, "image/svg+xml");
+        } else {
+          const dxf = exportSheetToDxf(project, result.placements, i);
+          downloadText(`${baseName}-sheet-${sheetNum}.dxf`, dxf, "application/dxf");
+        }
+      }
+      showMessage(
+        `Downloaded ${chosenIndices.length} ${exportFormat.toUpperCase()} file(s) (Sheet ${chosenIndices.map((i) => i + 1).join(", ")}).`,
+        "success",
+      );
+    } else if (exportFormat === "svg") {
       const svg = exportSheetToSvg(project, result.placements, activeSheetIndex, {
         includeSheetReference: exportIncludeRef,
       });
@@ -2491,7 +2588,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                       <SettingTooltip
                         title="Packing Objective"
                         diagram="objective"
-                        description="Compact corner packs into the top-left; Strip minimizes occupied feed length."
+                        description="Top to bottom packs parts from the top edge downward so remaining sheet space stays free; Compact corner packs into the top-left."
                       />
                     </span>
                     <select
@@ -2504,8 +2601,8 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                         }))
                       }
                     >
-                      <option value="strip">Minimize feed length</option>
-                      <option value="compact">Compact corner</option>
+                      <option value="strip">Top to bottom (Minimize length)</option>
+                      <option value="compact">Compact corner (Top-left)</option>
                     </select>
                   </div>
                   <div className="phase2-check-row">
@@ -2882,10 +2979,9 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
 
         <section className="phase2-canvas-area" aria-label="Sheet preview">
           <div className="phase2-canvas-header">
-            <div>
-              <span className="phase2-kicker">LAYOUT PREVIEW</span>
+            <div className="phase2-canvas-header-left">
               <strong>
-                Sheet {String(activeSheetIndex + 1).padStart(2, "0")}{" "}
+                {sheetCount > 1 ? `Sheets (${sheetCount})` : "Sheet 01"}{" "}
                 <small>
                   {toDisplay(project.sheet.widthMm, 2)} × {toDisplay(project.sheet.heightMm, 2)} {displayUnit}
                 </small>
@@ -2896,22 +2992,6 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
               {isValidationCurrent ? "Validated layout" : result ? "Validation required / stale" : "Not yet nested"}
             </span>
           </div>
-
-          {sheetCount > 1 && (
-            <div className="phase2-sheet-tabs" role="tablist" aria-label="Sheets">
-              {Array.from({ length: sheetCount }, (_, i) => (
-                <button
-                  key={i}
-                  role="tab"
-                  aria-selected={activeSheetIndex === i}
-                  className={`phase2-sheet-tab ${activeSheetIndex === i ? "is-active" : ""}`}
-                  onClick={() => setActiveSheetIndex(i)}
-                >
-                  Sheet {String(i + 1).padStart(2, "0")}
-                </button>
-              ))}
-            </div>
-          )}
 
           <div
             ref={stageRef}
@@ -3064,7 +3144,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
               </div>
             )}
             <div
-              className="phase2-sheet-wrap"
+              className={`phase2-sheet-wrap ${sheetCount > 1 ? "is-multi" : ""}`}
               style={{
                 "--sheet-ratio": project.sheet.widthMm / project.sheet.heightMm,
                 "--zoom": zoom / 100,
@@ -3072,31 +3152,68 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                 "--pan-y": `${pan.y}px`,
               }}
             >
-              <SheetPreview
-                project={project}
-                placements={result?.placements || []}
-                activeSheetIndex={activeSheetIndex}
-                grid={grid}
-                displayUnit={displayUnit}
-                unitFactor={unitFactor}
-                partColorMap={partColorMap}
-                selectedInstanceId={selectedInstanceId}
-                selectedKeepOutId={selectedKeepOutId}
-                invalidInstanceIds={invalidInstanceIds}
-                onSelectPlacement={(instId) => {
-                  setSelectedInstanceId(instId);
-                  if (instId) {
-                    const p = result?.placements?.find((item) => item.instanceId === instId);
-                    if (p) setSelectedId(p.partId);
-                  }
-                }}
-                onMovePlacement={handleMovePlacement}
-                onSelectKeepOut={(id) => {
-                  setSelectedKeepOutId(id);
-                  if (id) setActivePanel("keepout");
-                }}
-                onMoveKeepOut={updateKeepOutRect}
-              />
+              {sheetCount > 1 ? (
+                Array.from({ length: sheetCount }, (_, sheetIdx) => (
+                  <div key={sheetIdx} className="phase2-sheet-item">
+                    <div className="phase2-sheet-item-label">
+                      <span>Sheet {String(sheetIdx + 1).padStart(2, "0")}</span>
+                    </div>
+                    <SheetPreview
+                      project={project}
+                      placements={result?.placements || []}
+                      activeSheetIndex={sheetIdx}
+                      grid={grid}
+                      displayUnit={displayUnit}
+                      unitFactor={unitFactor}
+                      partColorMap={partColorMap}
+                      selectedInstanceId={selectedInstanceId}
+                      selectedKeepOutId={selectedKeepOutId}
+                      invalidInstanceIds={invalidInstanceIds}
+                      onSelectPlacement={(instId) => {
+                        setActiveSheetIndex(sheetIdx);
+                        setSelectedInstanceId(instId);
+                        if (instId) {
+                          const p = result?.placements?.find((item) => item.instanceId === instId);
+                          if (p) setSelectedId(p.partId);
+                        }
+                      }}
+                      onMovePlacement={handleMovePlacement}
+                      onSelectKeepOut={(id) => {
+                        setActiveSheetIndex(sheetIdx);
+                        setSelectedKeepOutId(id);
+                        if (id) setActivePanel("keepout");
+                      }}
+                      onMoveKeepOut={updateKeepOutRect}
+                    />
+                  </div>
+                ))
+              ) : (
+                <SheetPreview
+                  project={project}
+                  placements={result?.placements || []}
+                  activeSheetIndex={activeSheetIndex}
+                  grid={grid}
+                  displayUnit={displayUnit}
+                  unitFactor={unitFactor}
+                  partColorMap={partColorMap}
+                  selectedInstanceId={selectedInstanceId}
+                  selectedKeepOutId={selectedKeepOutId}
+                  invalidInstanceIds={invalidInstanceIds}
+                  onSelectPlacement={(instId) => {
+                    setSelectedInstanceId(instId);
+                    if (instId) {
+                      const p = result?.placements?.find((item) => item.instanceId === instId);
+                      if (p) setSelectedId(p.partId);
+                    }
+                  }}
+                  onMovePlacement={handleMovePlacement}
+                  onSelectKeepOut={(id) => {
+                    setSelectedKeepOutId(id);
+                    if (id) setActivePanel("keepout");
+                  }}
+                  onMoveKeepOut={updateKeepOutRect}
+                />
+              )}
             </div>
             <div className="phase2-zoom-tools" aria-label="Canvas zoom">
               <button onClick={() => setZoom((v) => Math.max(50, Math.round(v / 1.25)))} aria-label="Zoom out" disabled={zoom <= 50}>
@@ -3227,35 +3344,158 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
       />
       <SettingsSyncModals sync={settingsSync} />
       {exportModalOpen && (
-        <div className="phase2-modal-backdrop">
-          <div className="phase2-modal" role="dialog" aria-modal="true" aria-label="Export layout">
-            <div className="phase2-modal-head">
-              <h2>Export layout</h2>
-              <button className="phase2-icon-button" onClick={() => setExportModalOpen(false)}>
-                <X size={16} />
+        <div className="phase2-modal-backdrop" onClick={() => setExportModalOpen(false)}>
+          <div
+            className="phase2-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Export layout"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: "min(410px, 100%)", padding: 18, gap: 12 }}
+          >
+            <div className="phase2-modal-head" style={{ paddingBottom: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    background: "#fff4ec",
+                    color: "#fb6107",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Download size={15} />
+                </span>
+                <h2 style={{ margin: 0, fontSize: 16 }}>Export layout</h2>
+              </div>
+              <button className="phase2-icon-button" onClick={() => setExportModalOpen(false)} aria-label="Close export modal">
+                <X size={15} />
               </button>
             </div>
-            <label className="phase2-check-row">
-              <span>File name</span>
+
+            <div style={{ display: "flex", alignItems: "center", border: "1px solid #ccc5b9", borderRadius: 9, background: "#fff", overflow: "hidden" }}>
               <input
+                id="export-file-name"
                 type="text"
-                className="phase2-select"
-                style={{ width: 230 }}
+                aria-label="File name"
                 value={exportFileName}
                 placeholder="dott-nest-layout"
                 onChange={(e) => setExportFileName(e.target.value)}
+                style={{ flex: 1, height: 36, border: 0, padding: "0 11px", fontSize: 13, color: "#252422", outline: "none" }}
               />
-            </label>
-            <label className="phase2-check-row">
-              <span>Format</span>
-              <select className="phase2-select" value={exportFormat} onChange={(e) => setExportFormat(e.target.value)}>
-                <option value="svg">SVG — Exact curves (mm)</option>
-                <option value="dxf">DXF — ASCII R2000 (mm, y-up)</option>
-              </select>
-            </label>
+              <span style={{ padding: "0 10px", fontSize: 11, fontWeight: 700, color: "#696259", background: "#faf7f0", height: 36, display: "inline-flex", alignItems: "center", borderLeft: "1px solid #ede7dc" }}>
+                .{sheetCount > 1 && exportScope === "all" ? "zip" : exportFormat}
+              </span>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              {[
+                ["svg", "SVG", "Exact curves"],
+                ["dxf", "DXF", "ASCII R2000"],
+              ].map(([val, title, sub]) => {
+                const active = exportFormat === val;
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setExportFormat(val)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 9,
+                      textAlign: "left",
+                      padding: "8px 10px",
+                      borderRadius: 9,
+                      border: active ? "1.5px solid #fb6107" : "1px solid #d9d4cb",
+                      background: active ? "#fff4ec" : "#ffffff",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <FileCode2 size={16} color={active ? "#fb6107" : "#696259"} />
+                    <div>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: "#252422", lineHeight: 1.2 }}>{title}</div>
+                      <div style={{ fontSize: 10.5, color: "#696259" }}>{sub}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {sheetCount > 1 && (
+              <>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  {[
+                    ["all", `All ${sheetCount} sheets`, "ZIP archive", Archive],
+                    ["selected", "Selected sheets", `Individual .${exportFormat} files`, Layers],
+                  ].map(([val, title, sub, Icon]) => {
+                    const active = exportScope === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setExportScope(val)}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 9,
+                          textAlign: "left",
+                          padding: "8px 10px",
+                          borderRadius: 9,
+                          border: active ? "1.5px solid #252422" : "1px solid #d9d4cb",
+                          background: active ? "#252422" : "#ffffff",
+                          color: active ? "#fffcf2" : "#252422",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <Icon size={15} />
+                        <div>
+                          <div style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.2 }}>{title}</div>
+                          <div style={{ fontSize: 10.5, opacity: 0.78 }}>{sub}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {exportScope === "selected" && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "8px 10px", background: "#faf7f0", borderRadius: 8, border: "1px solid #ede7dc" }}>
+                    {Array.from({ length: sheetCount }, (_, i) => {
+                      const checked = exportSelectedSheets.includes(i);
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() =>
+                            setExportSelectedSheets((prev) =>
+                              prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i],
+                            )
+                          }
+                          style={{
+                            height: 28,
+                            padding: "0 10px",
+                            borderRadius: 7,
+                            border: checked ? "1px solid #fb6107" : "1px solid #d9d4cb",
+                            background: checked ? "#fff4ec" : "#ffffff",
+                            color: checked ? "#a63a00" : "#403d39",
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Sheet {String(i + 1).padStart(2, "0")}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
             {exportFormat === "svg" && (
-              <label className="phase2-check-row">
-                <span>Include non-cut sheet border reference</span>
+              <label className="phase2-check-row" style={{ padding: "7px 10px", background: "#faf7f0", borderRadius: 8, border: "1px solid #ede7dc" }}>
+                <span style={{ fontSize: 12 }}>Include sheet border reference</span>
                 <input
                   type="checkbox"
                   checked={exportIncludeRef}
@@ -3263,15 +3503,22 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                 />
               </label>
             )}
-            <p style={{ margin: 0, fontSize: 12, color: "#4a5d52" }}>
-              Cut path ordering: engraving first, inner holes before outer contours, hole-hosted parts before enclosing parts.
-            </p>
-            <div className="phase2-modal-actions">
+
+            <div className="phase2-modal-actions" style={{ marginTop: 2 }}>
               <button className="phase2-button phase2-quiet" onClick={() => setExportModalOpen(false)}>
                 Cancel
               </button>
-              <button className="phase2-button phase2-primary" onClick={executeExport}>
-                Download {exportFormat.toUpperCase()}
+              <button
+                className="phase2-button phase2-primary"
+                onClick={executeExport}
+                disabled={sheetCount > 1 && exportScope === "selected" && exportSelectedSheets.length === 0}
+              >
+                <Download size={14} />
+                {sheetCount > 1 && exportScope === "all"
+                  ? `Download ZIP (${sheetCount})`
+                  : sheetCount > 1 && exportScope === "selected"
+                    ? `Download ${exportSelectedSheets.length} ${exportFormat.toUpperCase()}`
+                    : `Download ${exportFormat.toUpperCase()}`}
               </button>
             </div>
           </div>

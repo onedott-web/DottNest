@@ -22,8 +22,12 @@ export function computeSheetMetrics(project, result) {
       return sum + (p.areaMm2 || 0);
     }, 0);
     const maxX = onSheet.reduce((m, p) => Math.max(m, p.bounds?.maxX ?? 0), 0);
-    const occupiedLengthMm = onSheet.length ? Math.min(sheet.widthMm, maxX + (sheet.marginMm ?? 0)) : 0;
-    const occupiedAreaMm2 = onSheet.length ? occupiedLengthMm * sheet.heightMm : 0;
+    const maxY = onSheet.reduce((m, p) => Math.max(m, p.bounds?.maxY ?? 0), 0);
+    const margin = sheet.marginMm ?? 0;
+    const occupiedWidthMm = onSheet.length ? Math.min(sheet.widthMm, maxX + margin) : 0;
+    const occupiedHeightMm = onSheet.length ? Math.min(sheet.heightMm, maxY + margin) : 0;
+    const occupiedLengthMm = occupiedHeightMm;
+    const occupiedAreaMm2 = onSheet.length ? occupiedWidthMm * occupiedHeightMm : 0;
     const occupiedUtilizationPct = grossAreaMm2 > 0 ? (occupiedAreaMm2 / grossAreaMm2) * 100 : 0;
     const remainingSheetAreaMm2 = Math.max(0, grossAreaMm2 - occupiedAreaMm2);
     const remainingSheetPct = grossAreaMm2 > 0 ? (remainingSheetAreaMm2 / grossAreaMm2) * 100 : 100;

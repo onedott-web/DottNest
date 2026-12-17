@@ -178,7 +178,7 @@ export function SettingsSyncControls({ sync }) {
           title={hasSavedSettings ? "Replace local changes with your last saved account settings" : "No saved account settings yet"}
         >
           <RotateCcw size={13} aria-hidden="true" />
-          <span>Restore saved settings</span>
+          <span>Restore saved</span>
         </button>
         <button
           type="button"
@@ -188,7 +188,7 @@ export function SettingsSyncControls({ sync }) {
           title="Restore DottNest factory defaults on this device"
         >
           <RefreshCw size={12} aria-hidden="true" />
-          <span>Reset to defaults</span>
+          <span>Reset defaults</span>
         </button>
       </div>
     </div>

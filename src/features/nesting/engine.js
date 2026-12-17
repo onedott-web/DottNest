@@ -70,10 +70,10 @@ function scoreLayout(placements, unplaced, sheetCount, objective, grainDirection
     maxExtent +=
       grainDirection === "y"
         ? objective === "strip"
-          ? sb.maxY
-          : sb.maxY + sb.maxX
-        : objective === "strip"
           ? sb.maxX
+          : sb.maxX + sb.maxY
+        : objective === "strip"
+          ? sb.maxY
           : sb.maxX + sb.maxY;
     totalAreaExtent += sb.maxX * sb.maxY;
   }
@@ -104,6 +104,7 @@ function evaluateOrder({
   grainDirection = "none",
   lockedInstances = {},
   rotationBias = null,
+  deadline = 0,
 }) {
   const keepOuts = (sheet.keepOuts || []).map((ko) => ({ ...ko, bounds: polygonBounds(ko.points) }));
   const sheetsPlaced = Array.from({ length: maxSheets }, () => []);
@@ -175,6 +176,9 @@ function evaluateOrder({
       let bestOnSheet = null;
 
       for (const variant of orderedVariants) {
+        if (deadline && bestOnSheet && Date.now() >= deadline) break;
+        const w = variant.localBounds.maxX;
+        const h = variant.localBounds.maxY;
         const candidates = generateCandidates({
           localPoly: variant.localPoly,
           localBounds: variant.localBounds,
@@ -185,20 +189,20 @@ function evaluateOrder({
           keepOuts,
         });
 
-        // Sort candidates by objective (compact vs strip, horizontal vs vertical grain)
+        // Sort candidates by objective (top-to-bottom row packing minimizing bottom extent y+h)
         candidates.sort((a, b) =>
           grainDirection === "y"
             ? objective === "strip"
-              ? a.y !== b.y
-                ? a.y - b.y
-                : a.x - b.x
+              ? a.x + w !== b.x + w
+                ? a.x + w - (b.x + w)
+                : a.y - b.y
               : a.y + a.x !== b.y + b.x
                 ? a.y + a.x - (b.y + b.x)
-                : a.y - b.y
+                : a.x - b.x
             : objective === "strip"
-              ? a.x !== b.x
-                ? a.x - b.x
-                : a.y - b.y
+              ? a.y + h !== b.y + h
+                ? a.y + h - (b.y + h)
+                : a.x - b.x
               : a.x + a.y !== b.x + b.y
                 ? a.x + a.y - (b.x + b.y)
                 : a.x - b.x,
@@ -206,8 +210,6 @@ function evaluateOrder({
         // Keep all AABB-non-overlapping candidates + up to 350 NFP/concave candidates
         const prioritized = [];
         let nfpCount = 0;
-        const w = variant.localBounds.maxX;
-        const h = variant.localBounds.maxY;
         for (const c of candidates) {
           const cb = { minX: c.x, minY: c.y, maxX: c.x + w, maxY: c.y + h };
           const overlapsAnyBbox = placedOnSheet.some((p) =>
@@ -248,14 +250,16 @@ function evaluateOrder({
             keepOuts,
           });
 
+          const holeBonus = check.insideHost ? -500 : 0;
           const candScore =
-            grainDirection === "y"
+            holeBonus +
+            (grainDirection === "y"
               ? objective === "strip"
-                ? compacted.y + variant.height + compacted.x * 0.002
+                ? compacted.x + variant.width + compacted.y * 0.002
                 : compacted.y + variant.height + (compacted.x + variant.width) + (compacted.x + compacted.y) * 0.05
               : objective === "strip"
-                ? compacted.x + variant.width + compacted.y * 0.002
-                : compacted.x + variant.width + (compacted.y + variant.height) + (compacted.x + compacted.y) * 0.05;
+                ? compacted.y + variant.height + compacted.x * 0.002
+                : compacted.x + variant.width + (compacted.y + variant.height) + (compacted.x + compacted.y) * 0.05);
 
           if (!bestOnSheet || candScore < bestOnSheet.score) {
             bestOnSheet = {
@@ -395,15 +399,15 @@ export function runNestingSearch(parts, sheet, settings = {}, callbacks = {}) {
     built.sort((a, b) => {
       const spaceA =
         grainDirection === "y"
-          ? a.height * 10 + a.width
+          ? a.width * 10 + a.height
           : objective === "strip"
-            ? a.width * 10 + a.height
+            ? a.height * 10 + a.width
             : a.width * a.height;
       const spaceB =
         grainDirection === "y"
-          ? b.height * 10 + b.width
+          ? b.width * 10 + b.height
           : objective === "strip"
-            ? b.width * 10 + b.height
+            ? b.height * 10 + b.width
             : b.width * b.height;
       return spaceA - spaceB;
     });
@@ -438,6 +442,7 @@ export function runNestingSearch(parts, sheet, settings = {}, callbacks = {}) {
       grainDirection,
       lockedInstances: settings.lockedInstances || {},
       rotationBias: rotBias,
+      deadline: startTime + budgetMs,
     });
     evaluations += 1;
     totalChecks += res.checks;
