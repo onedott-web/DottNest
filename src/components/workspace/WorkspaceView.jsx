@@ -473,7 +473,6 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
 
   const handleLogout = useCallback(async () => {
     setLoggingOut(true);
-    finishWithBestRef.current = finishWithResult;
 
     try {
       const deltaSeconds = Math.max(0, Math.round((Date.now() - lastUsageFlushRef.current) / 1000));
@@ -907,7 +906,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
       }));
       if (stagedItems.length) setSelectedId(stagedItems[0].id);
       else setSelectedId("");
-      setSelectedPlacementId(null);
+      setSelectedInstanceId("");
       setActivePanel("parts");
       setResult(null);
       const warnText = imported.warnings?.slice(1).join("\n") || "";
@@ -949,8 +948,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
             appendImportedItems(imported, file.name, { replace });
           }
         } else if (ext === "dxf") {
-          finishWithBestRef.current = finishWithResult;
-
+      
     try {
             const imported = await inspectDxfFile(file, {
               toleranceMm: project.settings?.toleranceMm ?? 0.05,
@@ -2564,7 +2562,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                       <SettingTooltip
                         title="Optimization Budget"
                         diagram="budget"
-                        description="How long the genetic NFP search explores tighter layouts before stopping."
+                        description={`How long the genetic NFP search explores tighter layouts before stopping. (${includedCount > 80 ? "Thorough recommended for 80+ parts" : includedCount > 30 ? "Balanced recommended for 30+ parts" : "Fast recommended for ≤30 parts"})`}
                       />
                     </span>
                     <select
@@ -3153,12 +3151,21 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
               }}
             >
               {sheetCount > 1 ? (
-                Array.from({ length: sheetCount }, (_, sheetIdx) => (
-                  <div key={sheetIdx} className="phase2-sheet-item">
-                    <div className="phase2-sheet-item-label">
-                      <span>Sheet {String(sheetIdx + 1).padStart(2, "0")}</span>
-                    </div>
-                    <SheetPreview
+                Array.from({ length: sheetCount }, (_, sheetIdx) => {
+                  const shMetric = metrics.sheets[sheetIdx];
+                  const usedPct = shMetric ? shMetric.occupiedUtilizationPct.toFixed(1) : "0.0";
+                  const wastePct = shMetric ? shMetric.remainingSheetPct.toFixed(1) : "100.0";
+                  return (
+                    <div key={sheetIdx} className="phase2-sheet-item">
+                      <div className="phase2-sheet-item-label">
+                        <span>Sheet {String(sheetIdx + 1).padStart(2, "0")}</span>
+                        <span className="phase2-sheet-item-stats">
+                          <strong className="is-used">{usedPct}% used</strong>
+                          <span aria-hidden="true">·</span>
+                          <span className="is-waste">{wastePct}% free</span>
+                        </span>
+                      </div>
+                      <SheetPreview
                       project={project}
                       placements={result?.placements || []}
                       activeSheetIndex={sheetIdx}
@@ -3186,7 +3193,8 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                       onMoveKeepOut={updateKeepOutRect}
                     />
                   </div>
-                ))
+                  );
+                })
               ) : (
                 <SheetPreview
                   project={project}

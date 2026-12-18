@@ -185,7 +185,10 @@ export function isValidPlacementAt({
   for (const ko of keepOuts) {
     const kb = ko.bounds || polygonBounds(ko.points);
     if (!boundsOverlap(bounds, kb, effectiveGap)) continue;
-    if (polygonsWithinDistance(poly, ko.points, effectiveGap - 1e-7)) {
+    if (
+      polygonsIntersect(poly, ko.points) ||
+      (effectiveGap > 0 && polygonsWithinDistance(poly, ko.points, effectiveGap - 1e-7))
+    ) {
       return { valid: false, holeHostedBy: null };
     }
   }
@@ -215,7 +218,10 @@ export function isValidPlacementAt({
       if (insideHole) continue;
     }
 
-    if (polygonsWithinDistance(poly, item.polygon, effectiveGap - 1e-7)) {
+    if (
+      polygonsIntersect(poly, item.polygon) ||
+      (effectiveGap > 0 && polygonsWithinDistance(poly, item.polygon, effectiveGap - 1e-7))
+    ) {
       return { valid: false, holeHostedBy: null };
     }
   }

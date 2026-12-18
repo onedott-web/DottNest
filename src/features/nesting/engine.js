@@ -207,7 +207,8 @@ function evaluateOrder({
                 ? a.x + a.y - (b.x + b.y)
                 : a.x - b.x,
         );
-        // Keep all AABB-non-overlapping candidates + up to 350 NFP/concave candidates
+        // Keep all AABB-non-overlapping candidates + capped NFP/concave candidates
+        const maxNfp = orderedInstances.length >= 80 ? 60 : orderedInstances.length >= 40 ? 140 : 350;
         const prioritized = [];
         let nfpCount = 0;
         for (const c of candidates) {
@@ -218,7 +219,7 @@ function evaluateOrder({
           );
           if (!overlapsAnyBbox) {
             prioritized.push(c);
-          } else if (nfpCount < 350) {
+          } else if (nfpCount < maxNfp) {
             prioritized.push(c);
             nfpCount += 1;
           }
@@ -227,6 +228,7 @@ function evaluateOrder({
         let validForVariant = 0;
         for (const cand of prioritized) {
           checks += 1;
+          if (deadline && bestOnSheet && (checks & 31) === 0 && Date.now() >= deadline) break;
           const check = isValidPlacementAt({
             localPoly: variant.localPoly,
             x: cand.x,
