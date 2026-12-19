@@ -1,0 +1,32 @@
+# DottNest
+
+> Free, browser-based true-shape nesting software by OneDott for laser cutting, sign making, and CNC fabrication.
+
+Official website: https://dottnest.com
+Publisher: OneDott (official channels below — no separate publisher website)
+Official Instagram: https://www.instagram.com/onedott.web/ (@onedott.web)
+Official Email & Support: helloonedott@gmail.com
+
+## What DottNest Does
+- Imports standard **SVG** (curves, transforms, 96/72/90 PPI selector) and **ASCII DXF** (`LWPOLYLINE` with arc bulges, `POLYLINE`, `SPLINE`, `LINE`, `ARC`, `CIRCLE`, `ELLIPSE`, blocks).
+- Runs true-shape No-Fit Polygon (NFP) and Inner-Fit Polygon (IFP) nesting locally in a browser Web Worker.
+- Supports sheet sizes up to **4 × 8 ft (1219.2 × 2438.4 mm)** in millimeters or inches, with **Auto** or **Manual** multi-sheet overflow (up to 20 sheets).
+- Controls sheet margin, part-to-part gap (default 2 mm), optional kerf allowance (Conservative mode), clamp keep-out zones, hole-in-part packing, rotation policies (`0°`, `0°/90°/180°/270°`, `45°`, `15°`, `Auto`), and grain direction lock (`X` or `Y`).
+- Validates layouts for collisions, margins, and keep-outs before export.
+- Exports cut-ready **SVG** and **ASCII DXF R2000** (single sheet or multi-sheet `.zip` archive), plus portable **`.dottnest`** JSON project backups.
+
+## Privacy & Data Model
+- Design geometry (SVG, DXF, `.dottnest` files, parts, placements, and keep-outs) is parsed and nested locally in the browser and is never uploaded to DottNest's database.
+- Active projects autosave locally to browser IndexedDB (`dottnest-db`) with a `localStorage` fallback key (`dottnest.project.v1`).
+- Account login data (email, name, auth provider), explicitly saved workspace settings, security/usage logs, and submitted feedback are stored on DottNest's servers.
+
+## Key Pages
+- Home: https://dottnest.com/
+- Use Cases: https://dottnest.com/use-cases
+- Sign Making: https://dottnest.com/use-cases/sign-making
+- Laser Cutting: https://dottnest.com/use-cases/laser-cutting
+- CNC Fabrication: https://dottnest.com/use-cases/cnc-fabrication
+- Makers & Studios: https://dottnest.com/use-cases/makers
+- Help Center: https://dottnest.com/help
+- Privacy Policy: https://dottnest.com/privacy
+- Terms of Use: https://dottnest.com/terms

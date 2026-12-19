@@ -38,10 +38,38 @@ export const metadata = {
   authors: [{ name: BRAND.publisherName, url: BRAND.publisherWebsite }],
   creator: BRAND.publisherName,
   publisher: BRAND.publisherName,
+  category: "design",
+  keywords: [
+    "laser cutting nesting software",
+    "free nesting software",
+    "browser-based nesting tool",
+    "true-shape nesting",
+    "SVG nesting",
+    "DXF nesting",
+    "CNC sheet nesting",
+    "sign making nesting",
+    "acrylic sheet optimizer",
+    "DottNest",
+    "OneDott",
+  ],
+  formatDetection: { telephone: false },
   verification: {
     google: "zj-UvfgQ2W9yNMRgvzS-RvQjCYwiTuFhZlJmvow-0WU",
   },
-  ...(process.env.VERCEL_ENV === "preview" ? { robots: { index: false, follow: false } } : {}),
+  robots:
+    process.env.VERCEL_ENV === "preview"
+      ? { index: false, follow: false }
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            "max-video-preview": -1,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+          },
+        },
   openGraph: {
     type: "website",
     locale: "en_US",

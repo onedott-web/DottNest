@@ -353,15 +353,27 @@ export default function Help() {
   };
 
   return (
-    <main className="dn-page">
+    <main className="dn-page bg-[#FAFAF8] text-[#101217]">
       <PublicHeader activeRoute="/help" />
 
       {/* 1. Opening & Search */}
-      <section className="dn-hc-hero">
-        <div className="dn-wrap">
-          <span className="dn-eyebrow">DOCUMENTATION · DOTTNEST</span>
-          <h1>DottNest Help Center</h1>
-          <p className="dn-hc-lead">
+      <section className="dn-hc-hero relative overflow-hidden border-b border-[#E5E7EB] bg-[#FAFAF8]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(#D1D5DB_1px,transparent_1px)] [background-size:24px_24px] opacity-40"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#5271FF]/12 blur-3xl"
+        />
+        <div className="dn-wrap relative z-10">
+          <span className="inline-flex items-center rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#5271FF] shadow-xs">
+            Documentation · DottNest
+          </span>
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#101217] sm:text-5xl">
+            DottNest Help Center
+          </h1>
+          <p className="dn-hc-lead mt-3 text-[#20242C]/80">
             Find answers about importing, nesting and exporting your cutting layouts
           </p>
 
@@ -485,7 +497,7 @@ export default function Help() {
               <div className="dn-hc-walk-shot">
                 <Image
                   src="/showcase/workspace-nested.png"
-                  alt="Validated 18-part layout on Sheet 01 ready for SVG, DXF, or PDF export"
+                  alt="Validated 18-part layout on Sheet 01 ready for SVG or DXF export"
                   width={1440}
                   height={900}
                   priority
@@ -614,23 +626,37 @@ export default function Help() {
       </section>
 
       {/* 4. Dedicated OneDott Support Band */}
-      <section className="dn-closing-band">
-        <div className="dn-wrap dn-closing-inner">
+      <section className="relative overflow-hidden bg-[#FB6107] py-16 text-white sm:py-20">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(#ffffff_1.5px,transparent_1.5px)] [background-size:24px_24px] opacity-[0.18]"
+        />
+        <div className="dn-wrap relative z-10 flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
           <div>
-            <div className="dn-onedott-lockup">
-              <Image src="/dottnest-wordmark.png" alt="DottNest" width={210} height={29} className="dn-wordmark-lg" />
-              <span className="dn-lockup-sep" aria-hidden="true">
-                ×
-              </span>
-              <Image src="/onedott-logo.png" alt="OneDott" width={140} height={37} className="dn-closing-onedott" />
+            <div className="inline-flex items-center gap-3 rounded-full border border-white/25 bg-white/95 px-4 py-1.5 text-[#101217] shadow-xs">
+              <Image src="/dottnest-wordmark.png" alt="DottNest" width={110} height={15} className="block h-auto w-[110px]" />
+              <span className="text-xs text-[#101217]/40" aria-hidden="true">×</span>
+              <Image src="/onedott-logo.png" alt="OneDott" width={70} height={19} className="block h-auto w-[70px]" />
             </div>
-            <h2>Need help with a layout?</h2>
-            <p>DottNest is a product by OneDott.</p>
-            <div className="dn-closing-links">
-              <a href={`mailto:${BRAND.contactEmail}?subject=DottNest%20support`}>
+            <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              Need help with a layout?
+            </h2>
+            <p className="mt-2 text-sm text-white/90 sm:text-base">
+              DottNest is a product by OneDott. Reach out directly for layout or format questions.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-4 text-sm font-medium text-white">
+              <a
+                href={`mailto:${BRAND.contactEmail}?subject=DottNest%20support`}
+                className="inline-flex items-center gap-1.5 !text-white hover:underline"
+              >
                 <Mail size={15} /> {BRAND.contactEmail}
               </a>
-              <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                href={BRAND.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 !text-white hover:underline"
+              >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
                   <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
@@ -641,11 +667,17 @@ export default function Help() {
             </div>
           </div>
 
-          <div className="dn-closing-cta">
-            <Link className="dn-btn dn-btn-primary" href="/workspace">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/workspace"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold !text-[#101217] shadow-md transition hover:-translate-y-0.5 hover:bg-[#FAFAF8]"
+            >
               Open workspace <ArrowRight size={16} />
             </Link>
-            <Link className="dn-btn dn-btn-secondary" href="/">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/10 px-6 py-3.5 text-sm font-semibold !text-white transition hover:-translate-y-0.5 hover:bg-white/20"
+            >
               Back to home
             </Link>
           </div>

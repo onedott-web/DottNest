@@ -35,6 +35,7 @@ export default function PasswordInput({
       <div className={styles.inputWrap}>
         <input
           id={id}
+          name={id}
           type={visible ? "text" : "password"}
           value={value}
           onChange={onChange}
@@ -53,6 +54,7 @@ export default function PasswordInput({
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
+          disabled={disabled}
         >
           {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
         </button>

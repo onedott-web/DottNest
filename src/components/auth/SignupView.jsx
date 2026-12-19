@@ -186,7 +186,7 @@ export default function SignupView({ nextPath = "/workspace" }) {
 
   if (step === "verified") {
     return (
-      <AuthLayout>
+      <AuthLayout variant="signup">
         <VerificationState
           title="Account verified"
           message="Your DottNest account has been created and verified. Please sign in to open your workspace."
@@ -200,7 +200,7 @@ export default function SignupView({ nextPath = "/workspace" }) {
 
   if (step === "otp") {
     return (
-      <AuthLayout>
+      <AuthLayout variant="signup">
         <AuthFormHeader
           title="Verify your email"
           description={`Enter the 6-digit code sent to ${email.trim()}.`}
@@ -287,7 +287,7 @@ export default function SignupView({ nextPath = "/workspace" }) {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout variant="signup">
       <AuthFormHeader
         title="Create your account"
         description="Start nesting your first sheet for free."

@@ -7,6 +7,7 @@ export default async function WorkspacePage() {
     <WorkspaceView
       userId={user?.id || ""}
       userEmail={profile?.email || user?.email || ""}
+      userName={user?.user_metadata?.full_name || user?.user_metadata?.name || profile?.fullName || ""}
       userRole={profile?.role || "USER"}
     />
   );

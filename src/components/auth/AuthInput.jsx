@@ -14,6 +14,8 @@ export default function AuthInput({
   disabled = false,
   error = "",
   rightLabel = null,
+  className = "",
+  ...inputProps
 }) {
   const errorId = error ? `${id}-error` : undefined;
 
@@ -27,7 +29,9 @@ export default function AuthInput({
       </div>
       <div className={styles.inputWrap}>
         <input
+          {...inputProps}
           id={id}
+          name={inputProps.name || id}
           type={type}
           value={value}
           onChange={onChange}
@@ -37,7 +41,7 @@ export default function AuthInput({
           disabled={disabled}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={errorId}
-          className={`${styles.input} ${error ? styles.inputError : ""}`}
+          className={`${styles.input} ${error ? styles.inputError : ""} ${className}`}
         />
       </div>
       {error ? (

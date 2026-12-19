@@ -113,7 +113,7 @@ export default function CapabilitiesShowcase() {
           <h3>Independent layout checks before you cut stock.</h3>
           <p>
             Before any production export unlocks, DottNest independently checks sheet bounds, margins, keep-outs, and
-            part-to-part clearance. Export validated SVG (mm), ASCII R2000 DXF (y-up), Vector PDF, or a multi-sheet
+            part-to-part clearance. Export validated SVG (mm), ASCII R2000 DXF (y-up), or a multi-sheet
             ZIP bundle with cut-path ordering.
           </p>
           <div className="dn-cap-actions">

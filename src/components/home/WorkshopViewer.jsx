@@ -34,7 +34,7 @@ const STATES = [
     height: 900,
     alt: "DottNest workspace showing 18 nested signage letters on Sheet 01 with Validated layout status",
     caption:
-      "True-shape NFP placement completed with 0 collisions and 0 unplaced parts. Selected Letter-B 1 is highlighted at X 5 · Y 92 mm, ready for SVG, DXF, or PDF export.",
+      "True-shape NFP placement completed with 0 collisions and 0 unplaced parts. Selected Letter-B 1 is highlighted at X 5 · Y 92 mm, ready for SVG or DXF export.",
     isSource: false,
   },
 ];

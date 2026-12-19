@@ -8,33 +8,22 @@ export default function HomeFeedbackSection() {
   const [open, setOpen] = useState(false);
 
   return (
-    <section className="dn-section" style={{ borderTop: "1px solid var(--dn-border)", background: "var(--dn-subtle)" }}>
-      <div
-        className="dn-wrap"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 20,
-        }}
-      >
-        <div style={{ maxWidth: 560 }}>
+    <div className="rounded-3xl border border-[#101217]/10 bg-white p-6 shadow-[0_24px_60px_-15px_rgba(16,18,23,0.28)] sm:p-7">
+      <div className="flex flex-col items-start justify-between gap-5">
+        <div>
           <span className="dn-eyebrow">FEEDBACK</span>
-          <h2 style={{ margin: "8px 0 8px", fontSize: "clamp(24px, 3vw, 32px)", color: "var(--dn-text)" }}>
+          <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#101217] sm:text-3xl">
             Help shape DottNest
           </h2>
-          <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.6, color: "var(--dn-text-secondary)" }}>
+          <p className="mt-2 text-sm leading-relaxed text-[#20242C]/80">
             Found a bug, need a specific export option, or want to share how you use DottNest in your workshop?
           </p>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <button type="button" className="dn-btn dn-btn-primary" onClick={() => setOpen(true)}>
-            <MessageSquarePlus size={16} /> Send feedback
-          </button>
-        </div>
+        <button type="button" className="dn-btn dn-btn-primary" onClick={() => setOpen(true)}>
+          <MessageSquarePlus size={16} /> Send feedback
+        </button>
       </div>
       <FeedbackModal open={open} onClose={() => setOpen(false)} pagePath="/" />
-    </section>
+    </div>
   );
 }

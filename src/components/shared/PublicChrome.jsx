@@ -2,13 +2,43 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowUpRight, LogIn, LogOut, Mail, Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, ChevronDown, LogIn, Mail, Menu, X } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import FeedbackModal from "@/components/shared/FeedbackModal";
-import ConfirmLogoutModal from "@/components/shared/ConfirmLogoutModal";
+
+const NAV_MENUS = [
+  {
+    key: "product",
+    label: "Product",
+    items: [
+      { href: "/#features", title: "Features", desc: "True-shape nesting, clearances, hole packing & validation." },
+      { href: "/#workflow", title: "How it works", desc: "Step-by-step workflow from SVG/DXF import to cut-ready export." },
+      { href: "/#formats", title: "File formats", desc: "Supported SVG and ASCII DXF geometry, units & prep." },
+    ],
+  },
+  {
+    key: "solutions",
+    label: "Solutions",
+    items: [
+      { href: "/use-cases", title: "Overview", desc: "Real-world nesting workflows across shops and studios." },
+      { href: "/use-cases/sign-making", title: "Sign makers", desc: "Acrylic letters, logos, sets, and mixed-size signage." },
+      { href: "/use-cases/laser-cutting", title: "Laser cutting", desc: "Tighter sheet utilization with kerf & gap control." },
+      { href: "/use-cases/cnc-fabrication", title: "CNC fabrication", desc: "2D sheet profiles, grain orientation, and keep-outs." },
+      { href: "/use-cases/makers", title: "Makers & designers", desc: "Prototypes, flat-pack kits, and repeat part runs." },
+    ],
+  },
+  {
+    key: "resources",
+    label: "Resources",
+    items: [
+      { href: "/help", title: "Help center", desc: "Searchable manual, shortcuts, and troubleshooting." },
+      { href: "/privacy", title: "Privacy policy", desc: "How DottNest handles design files and account data." },
+      { href: "/terms", title: "Terms of use", desc: "Terms for using DottNest and exporting layouts." },
+    ],
+  },
+];
 
 function InstagramIcon({ size = 14 }) {
   return (
@@ -20,17 +50,31 @@ function InstagramIcon({ size = 14 }) {
   );
 }
 
+function getUserInitials(user) {
+  const source =
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.email ||
+    "";
+  const parts = String(source)
+    .trim()
+    .split(/[\s.@_-]+/)
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return (parts[0]?.slice(0, 2) || "DN").toUpperCase();
+}
+
 export function PublicHeader({ activeRoute = "/" }) {
-  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState(null);
   const [user, setUser] = useState(null);
-  const [signingOut, setSigningOut] = useState(false);
-  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const navRef = useRef(null);
 
   useEffect(() => {
     let active = true;
     let subscription = null;
-
     try {
       const supabase = getSupabaseBrowserClient();
       supabase.auth.getUser().then(({ data }) => {
@@ -41,141 +85,233 @@ export function PublicHeader({ activeRoute = "/" }) {
       });
       subscription = listener?.subscription ?? null;
     } catch {
-      // Public pages remain usable if Supabase client env vars are absent
+      // Public pages remain usable without Supabase client env vars
     }
-
     return () => {
       active = false;
       subscription?.unsubscribe?.();
     };
   }, []);
 
-  async function handleSignOut() {
-    if (signingOut) return;
-    setSigningOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-      const supabase = getSupabaseBrowserClient();
-      await supabase.auth.signOut();
-      setUser(null);
-      setMobileOpen(false);
-      setLogoutConfirmOpen(false);
-      router.refresh();
-    } finally {
-      setSigningOut(false);
+  useEffect(() => {
+    function handleOutside(e) {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpenMenu(null);
+      }
     }
-  }
+    function handleEsc(e) {
+      if (e.key === "Escape") setOpenMenu(null);
+    }
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, []);
+
+  const userInitials = user ? getUserInitials(user) : "";
+  const userLabel =
+    user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || "Account";
 
   return (
-    <header className="dn-header">
-      <div className="dn-wrap dn-header-inner">
-        <div className="dn-brand-group">
-          <Link href="/" className="dn-brand" aria-label="DottNest Home">
-            <Image
-              src="/dottnest-wordmark.png"
-              alt="DottNest"
-              width={180}
-              height={25}
-              className="dn-wordmark"
-              priority
-            />
-          </Link>
-          <a
-            href={BRAND.instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="dn-by-onedott"
-            aria-label="by OneDott on Instagram"
-          >
-            <span>by</span>
-            <Image src="/onedott-logo.png" alt="OneDott" width={84} height={22} priority />
-          </a>
-        </div>
+    <header
+      ref={navRef}
+      className="sticky top-0 z-50 border-b border-[#E5E7EB]/85 bg-[#FAFAF8]/85 text-[#101217] backdrop-blur-md"
+    >
+      <div className="dn-wrap flex h-[72px] items-center justify-between gap-4">
+        <Link
+          href="/"
+          aria-label="DottNest Home"
+          className="inline-flex shrink-0 items-center rounded-xl py-1.5 transition hover:opacity-85"
+        >
+          <Image
+            src="/dottnest-wordmark.png"
+            alt="DottNest"
+            width={140}
+            height={20}
+            className="block h-auto w-[132px] sm:w-[144px]"
+            priority
+          />
+        </Link>
 
-        <nav className="dn-nav" aria-label="Main navigation">
-          <Link className="dn-nav-link" href="/#features">
-            Features
-          </Link>
-          <Link className="dn-nav-link" href="/#workflow">
-            How it works
-          </Link>
-          <Link className={`dn-nav-link ${activeRoute === "/help" ? "is-active" : ""}`} href="/help">
-            Help
-          </Link>
-          <div className="dn-nav-actions">
-            {user ? (
-              <button
-                type="button"
-                className="dn-btn dn-btn-secondary dn-btn-sm dn-auth-btn"
-                onClick={() => setLogoutConfirmOpen(true)}
-                disabled={signingOut}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+          {NAV_MENUS.map((menu) => {
+            const isOpen = openMenu === menu.key;
+            return (
+              <div
+                key={menu.key}
+                className="relative"
+                onMouseEnter={() => setOpenMenu(menu.key)}
+                onMouseLeave={() => setOpenMenu(null)}
               >
-                <LogOut size={14} aria-hidden="true" />
-                <span>{signingOut ? "Logging out…" : "Log out"}</span>
-              </button>
-            ) : (
-              <Link className="dn-btn dn-btn-secondary dn-btn-sm dn-auth-btn" href="/login">
-                <LogIn size={14} aria-hidden="true" />
-                <span>Sign in</span>
-              </Link>
-            )}
-            <Link className="dn-btn dn-btn-primary dn-btn-sm" href="/workspace">
-              Open workspace <ArrowUpRight size={15} />
-            </Link>
-          </div>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenMenu(isOpen ? null : menu.key)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition ${
+                    isOpen
+                      ? "bg-[#101217]/8 text-[#101217]"
+                      : "text-[#20242C]/80 hover:bg-[#101217]/5 hover:text-[#101217]"
+                  }`}
+                >
+                  <span>{menu.label}</span>
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-150 ${isOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {isOpen && (
+                  <div className="absolute left-0 top-full z-60 w-[220px] pt-2">
+                    <div className="grid gap-0.5 rounded-2xl border border-[#E5E7EB] bg-white/95 p-1.5 shadow-[0_20px_50px_-15px_rgba(16,18,23,0.16)] backdrop-blur-md">
+                      {menu.items.map((item) => {
+                        const active = activeRoute === item.href;
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setOpenMenu(null)}
+                            className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium no-underline transition ${
+                              active
+                                ? "bg-[#FB6107]/10 text-[#FB6107] font-semibold"
+                                : "text-[#101217] hover:bg-[#FAFAF8]"
+                            }`}
+                          >
+                            <span>{item.title}</span>
+                            {active ? (
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#FB6107]" />
+                            ) : null}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
+
+        <div className="hidden items-center gap-2.5 lg:flex">
+          <Link
+            href="/workspace"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#FB6107] px-4 text-xs font-bold !text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-[#e55604]"
+          >
+            {user ? "Open workspace" : "Start nesting"} <ArrowUpRight size={14} />
+          </Link>
+          {user ? (
+            <Link
+              href="/account"
+              aria-label={`Account settings (${userLabel})`}
+              title={`Account settings · ${userLabel}`}
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-extrabold tracking-tight !text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-[#20242C] ${
+                activeRoute === "/account"
+                  ? "border-[#FB6107] bg-[#101217] ring-2 ring-[#FB6107]/25"
+                  : "border-[#101217] bg-[#101217]"
+              }`}
+            >
+              {userInitials}
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold !text-[#101217] shadow-xs transition hover:border-[#101217]/30"
+            >
+              <LogIn size={14} /> Sign in
+            </Link>
+          )}
+        </div>
 
         <button
           type="button"
-          className="dn-mobile-toggle"
+          className="lg:hidden inline-flex items-center justify-center"
           aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((v) => !v)}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 9,
+            border: "1px solid rgba(229, 231, 235, 0.22)",
+            background: "#20242C",
+            color: "#FFFFFF",
+            cursor: "pointer",
+          }}
         >
-          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          {mobileOpen ? <X size={19} /> : <Menu size={19} />}
         </button>
       </div>
 
       {mobileOpen && (
-        <div className="dn-mobile-menu">
-          <div className="dn-wrap dn-mobile-menu-inner">
-            <Link href="/#features" onClick={() => setMobileOpen(false)}>
-              Features
-            </Link>
-            <Link href="/#workflow" onClick={() => setMobileOpen(false)}>
-              How it works
-            </Link>
-            <Link href="/help" onClick={() => setMobileOpen(false)}>
-              Help
-            </Link>
-            <Link className="dn-btn dn-btn-primary" href="/workspace" onClick={() => setMobileOpen(false)}>
-              Open workspace <ArrowUpRight size={15} />
+        <div
+          className="lg:hidden"
+          style={{
+            borderTop: "1px solid rgba(229, 231, 235, 0.12)",
+            background: "#101217",
+            padding: "16px 20px 24px",
+            display: "grid",
+            gap: 16,
+          }}
+        >
+          {NAV_MENUS.map((group) => (
+            <div key={group.key} style={{ display: "grid", gap: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#9CA3AF" }}>
+                {group.label}
+              </div>
+              {group.items.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  style={{ fontSize: 15, fontWeight: 500, color: "#FFFFFF", padding: "4px 0" }}
+                >
+                  {item.title}
+                </Link>
+              ))}
+            </div>
+          ))}
+          <div style={{ display: "grid", gap: 8, paddingTop: 8, borderTop: "1px solid rgba(229, 231, 235, 0.12)" }}>
+            <Link
+              href="/workspace"
+              onClick={() => setMobileOpen(false)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                height: 46,
+                borderRadius: 10,
+                background: "#FB6107",
+                color: "#101217",
+                fontWeight: 700,
+              }}
+            >
+              {user ? "Open workspace" : "Start nesting"} <ArrowUpRight size={15} />
             </Link>
             {user ? (
-              <button
-                type="button"
-                className="dn-btn dn-btn-secondary dn-auth-btn"
-                onClick={() => setLogoutConfirmOpen(true)}
-                disabled={signingOut}
+              <Link
+                href="/account"
+                onClick={() => setMobileOpen(false)}
+                className="flex h-11 items-center justify-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold !text-white"
               >
-                <LogOut size={15} aria-hidden="true" />
-                <span>{signingOut ? "Logging out…" : "Log out"}</span>
-              </button>
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white font-mono text-[11px] font-extrabold text-[#101217]">
+                  {userInitials}
+                </span>
+                Account settings
+              </Link>
             ) : (
-              <Link className="dn-btn dn-btn-secondary dn-auth-btn" href="/login" onClick={() => setMobileOpen(false)}>
-                <LogIn size={15} aria-hidden="true" />
-                <span>Sign in</span>
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold !text-white"
+              >
+                <LogIn size={14} /> Sign in
               </Link>
             )}
           </div>
         </div>
       )}
-      <ConfirmLogoutModal
-        open={logoutConfirmOpen}
-        loading={signingOut}
-        onCancel={() => setLogoutConfirmOpen(false)}
-        onConfirm={handleSignOut}
-      />
     </header>
   );
 }
@@ -185,84 +321,163 @@ export function PublicFooter() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   return (
-    <footer className="dn-footer">
-      <div className="dn-wrap dn-footer-grid">
-        <div className="dn-footer-brand">
-          <Link href="/" className="dn-footer-logo-pill" aria-label="DottNest Home">
-            <Image
-              src="/dottnest-wordmark-on-orange.png"
-              alt="DottNest"
-              width={178}
-              height={24}
-              className="dn-wordmark"
-            />
-          </Link>
-          <p>True-shape browser vector nesting for laser cutting and CNC sheets.</p>
-          <a
-            href={BRAND.instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="dn-footer-attrib"
-            aria-label="A product by OneDott on Instagram"
-          >
-            <span>A product by</span>
-            <Image src="/onedott-logo-dark.png" alt="OneDott" width={92} height={28} />
-          </a>
+    <footer className="relative overflow-hidden bg-[#0E1014] text-white">
+      {/* Warm ambient top glow + crisp hairline divider */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#FB6107]/50 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(55%_60%_at_50%_0%,rgba(251,97,7,0.09),transparent)]"
+      />
+
+      <div className="dn-wrap relative z-10 pt-16 sm:pt-20">
+        <div className="grid gap-12 lg:grid-cols-[1.45fr_2fr] lg:gap-16">
+          {/* Brand Column */}
+          <div className="flex flex-col items-start justify-between gap-7">
+            <div className="space-y-4">
+              <Link
+                href="/"
+                aria-label="DottNest Home"
+                className="inline-flex w-fit items-center rounded-xl bg-white px-3.5 py-2 shadow-sm transition hover:opacity-90"
+              >
+                <Image
+                  src="/dottnest-wordmark.png"
+                  alt="DottNest"
+                  width={136}
+                  height={20}
+                  className="block h-auto w-[136px]"
+                />
+              </Link>
+              <p className="max-w-xs text-sm leading-relaxed text-white/60">
+                {BRAND.tagline} True-shape browser vector nesting for laser cutting and CNC sheets.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href={BRAND.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-white/85 transition hover:border-white/30 hover:bg-white/10"
+              >
+                <span>A product by</span>
+                <Image src="/onedott-logo-dark.png" alt="OneDott" width={72} height={22} />
+              </a>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C6F36B]/25 bg-[#C6F36B]/10 px-3 py-1.5 font-mono text-[11px] font-medium text-[#C6F36B]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C6F36B]" />
+                Browser-Local
+              </span>
+            </div>
+          </div>
+
+          {/* 4-Column Link Matrix */}
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4">
+            <div className="flex flex-col gap-3 text-sm">
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                Product
+              </div>
+              <Link href="/#features" className="w-fit text-white/75 transition hover:translate-x-0.5 hover:text-white">
+                Features
+              </Link>
+              <Link href="/#workflow" className="w-fit text-white/75 transition hover:translate-x-0.5 hover:text-white">
+                How it works
+              </Link>
+              <Link href="/#formats" className="w-fit text-white/75 transition hover:translate-x-0.5 hover:text-white">
+                File formats
+              </Link>
+              <Link
+                href="/workspace"
+                className="inline-flex w-fit items-center gap-1 font-semibold text-[#FB6107] transition hover:translate-x-0.5 hover:text-[#ff7a2e]"
+              >
+                Start nesting <ArrowUpRight size={13} />
+              </Link>
+            </div>
+
+            <div className="flex flex-col gap-3 text-sm">
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                Solutions
+              </div>
+              <Link href="/use-cases/sign-making" className="w-fit text-white/75 transition hover:translate-x-0.5 hover:text-white">
+                Sign making
+              </Link>
+              <Link href="/use-cases/laser-cutting" className="w-fit text-white/75 transition hover:translate-x-0.5 hover:text-white">
+                Laser cutting
+              </Link>
+              <Link href="/use-cases/cnc-fabrication" className="w-fit text-white/75 transition hover:translate-x-0.5 hover:text-white">
+                CNC fabrication
+              </Link>
+              <Link href="/use-cases/makers" className="w-fit text-white/75 transition hover:translate-x-0.5 hover:text-white">
+                Makers &amp; studios
+              </Link>
+            </div>
+
+            <div className="flex flex-col gap-3 text-sm">
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                Resources
+              </div>
+              <Link href="/help" className="w-fit text-white/75 transition hover:translate-x-0.5 hover:text-white">
+                Help center
+              </Link>
+              <button
+                type="button"
+                onClick={() => setFeedbackOpen(true)}
+                className="w-fit cursor-pointer border-0 bg-transparent p-0 text-left text-sm text-white/75 transition hover:translate-x-0.5 hover:text-white"
+              >
+                Send feedback
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-3 text-sm">
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                Company
+              </div>
+              <a
+                href={BRAND.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-fit items-center gap-1.5 text-white/75 transition hover:translate-x-0.5 hover:text-white"
+              >
+                <InstagramIcon size={13} /> {BRAND.instagramHandle}
+              </a>
+              <a
+                href={`mailto:${BRAND.contactEmail}`}
+                className="inline-flex w-fit items-center gap-1.5 break-all text-white/75 transition hover:translate-x-0.5 hover:text-white"
+              >
+                <Mail size={13} className="shrink-0" /> {BRAND.contactEmail}
+              </a>
+            </div>
+          </div>
         </div>
 
-        <div className="dn-footer-col">
-          <b>Product</b>
-          <Link href="/#features">Features</Link>
-          <Link href="/#workflow">Workflow</Link>
-          <Link href="/workspace">Workspace</Link>
+        {/* Hairline Legal Bar */}
+        <div className="mt-14 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-5 text-xs text-white/45 sm:flex-row sm:items-center">
+          <span>
+            © {year} {BRAND.publisherName}. {BRAND.productName} v{BRAND.version}
+          </span>
+          <div className="flex items-center gap-6">
+            <Link href="/privacy" className="text-white/65 transition hover:text-white">
+              Privacy
+            </Link>
+            <Link href="/terms" className="text-white/65 transition hover:text-white">
+              Terms
+            </Link>
+          </div>
         </div>
 
-        <div className="dn-footer-col">
-          <b>Resources</b>
-          <Link href="/help">Help Center</Link>
-          <Link href="/help#shortcuts">Shortcuts</Link>
-          <Link href="/#formats">Formats</Link>
-          <Link href="/account">Account</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-          <button
-            type="button"
-            onClick={() => setFeedbackOpen(true)}
-            style={{
-              border: 0,
-              background: "transparent",
-              padding: 0,
-              color: "inherit",
-              font: "inherit",
-              textAlign: "left",
-              cursor: "pointer",
-            }}
-          >
-            Send feedback
-          </button>
-        </div>
-
-        <div className="dn-footer-col">
-          <b>{BRAND.publisherName}</b>
-          {BRAND.instagramUrl && BRAND.instagramHandle && (
-            <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer">
-              <InstagramIcon size={13} /> {BRAND.instagramHandle} <ArrowUpRight size={12} />
-            </a>
-          )}
-          {BRAND.contactEmail && (
-            <a href={`mailto:${BRAND.contactEmail}`}>
-              <Mail size={13} /> {BRAND.contactEmail}
-            </a>
-          )}
+        {/* Signature Gradient-Faded Display Watermark */}
+        <div
+          aria-hidden="true"
+          className="-mb-2 mt-4 select-none overflow-hidden text-center font-black leading-[0.82] tracking-[-0.06em] sm:-mb-5 md:-mb-7"
+          style={{ fontSize: "clamp(3.25rem, 19vw, 15.5rem)" }}
+        >
+          <span className="bg-gradient-to-b from-white/[0.13] via-white/[0.04] to-transparent bg-clip-text text-transparent">
+            DottNest
+          </span>
         </div>
       </div>
 
-      <div className="dn-wrap dn-footer-bottom">
-        <span>
-          © {year} {BRAND.publisherName}. {BRAND.productName} v{BRAND.version}
-        </span>
-        <span>Local-first browser geometry · Always verify cut paths in CAM</span>
-      </div>
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </footer>
   );

@@ -1,3 +1,9 @@
+@import "tailwindcss";
+
+html {
+  scroll-behavior: smooth;
+}
+
 :root {
   --dn-bg: #FFFCF2;
   --dn-surface: #FFFFFF;

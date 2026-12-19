@@ -12,9 +12,7 @@ function getProductionOrigin(value) {
       url.username ||
       url.password ||
       host === "localhost" ||
-      host === "127.0.0.1" ||
-      host === "onedott.in" ||
-      host === "www.onedott.in"
+      host === "127.0.0.1"
     ) {
       return null;
     }
@@ -28,7 +26,7 @@ export const BRAND = Object.freeze({
   productName: "DottNest",
   tagline: "Precision in Every Placement.",
   publisherName: "OneDott",
-  publisherWebsite: "https://onedott.in/",
+  publisherWebsite: "https://www.instagram.com/onedott.web/",
   contactEmail: "helloonedott@gmail.com",
   instagramHandle: "@onedott.web",
   instagramUrl: "https://www.instagram.com/onedott.web/",

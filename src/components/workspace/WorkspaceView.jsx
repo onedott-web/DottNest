@@ -23,7 +23,6 @@ import {
   Layers,
   Loader2,
   Lock,
-  LogOut,
   Monitor,
   Redo2,
   RotateCcw,
@@ -74,7 +73,8 @@ import { loadLatestProject, saveAutosave } from "@/features/project/storage.js";
 import { extractWorkspaceSettingsFromState } from "@/features/settings/schema.js";
 import { useWorkspaceSettingsSync } from "@/features/settings/useWorkspaceSettingsSync.js";
 import { SettingsSyncControls, SettingsSyncModals } from "@/components/workspace/SettingsSyncControls.jsx";
-import ConfirmLogoutModal from "@/components/shared/ConfirmLogoutModal";
+import WorkspaceProfileLink from "./WorkspaceProfileLink";
+import { clampSidebarWidth, DEFAULT_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH } from "./sidebarWidth";
 
 const EMPTY_PROJECT = createProject();
 
@@ -397,7 +397,7 @@ function SheetPreview({
             style={
               !isInvalid
                 ? isSel
-                  ? { fill: "#FFECDF", stroke: "#FB6107", strokeWidth: 2 }
+                  ? { fill: "#fff1e8", stroke: "#FB6107", strokeWidth: 2 }
                   : color
                     ? { fill: color.fill, stroke: color.stroke }
                     : undefined
@@ -416,10 +416,8 @@ function SheetPreview({
   );
 }
 
-export default function Workspace({ userId = "", userEmail = "", userRole = "USER" }) {
+export default function Workspace({ userId = "", userEmail = "", userName = "", userRole = "USER" }) {
   const router = useRouter();
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const lastUsageFlushRef = useRef(0);
 
   useEffect(() => {
@@ -471,26 +469,6 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
     };
   }, [router]);
 
-  const handleLogout = useCallback(async () => {
-    setLoggingOut(true);
-
-    try {
-      const deltaSeconds = Math.max(0, Math.round((Date.now() - lastUsageFlushRef.current) / 1000));
-      if (deltaSeconds >= 5) {
-        await fetch("/api/auth/usage", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ deltaSeconds: Math.min(300, deltaSeconds) }),
-        }).catch(() => {});
-      }
-      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-      const supabase = getSupabaseBrowserClient();
-      await supabase.auth.signOut();
-    } finally {
-      router.replace("/login");
-      router.refresh();
-    }
-  }, [router]);
   const [project, setProject] = useState(EMPTY_PROJECT);
   const [history, setHistory] = useState({ past: [], future: [] });
   const [selectedId, setSelectedId] = useState("");
@@ -505,8 +483,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
   const dragStartResultRef = useRef(null);
   const keepOutDragStartRef = useRef(null);
   const [selectedKeepOutId, setSelectedKeepOutId] = useState("");
-  const [leftSidebarW, setLeftSidebarW] = useState(310);
-  const [rightSidebarW, setRightSidebarW] = useState(340);
+  const [leftSidebarW, setLeftSidebarW] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [resizingSide, setResizingSide] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -1644,24 +1621,23 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
 
   const sheetCount = Math.max(1, metrics.sheetCount || 1);
 
-  const startResize = useCallback((side, startClientX) => {
-    setResizingSide(side);
-    const startW = side === "left" ? leftSidebarW : rightSidebarW;
+  const startResize = useCallback((startClientX) => {
+    setResizingSide("left");
+    const startW = leftSidebarW;
     const onMove = (e) => {
       const delta = e.clientX - startClientX;
-      const next = side === "left" ? startW + delta : startW - delta;
-      const clamped = Math.max(240, Math.min(540, next));
-      if (side === "left") setLeftSidebarW(clamped);
-      else setRightSidebarW(clamped);
+      setLeftSidebarW(clampSidebarWidth(startW + delta));
     };
     const onUp = () => {
       setResizingSide(null);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
-  }, [leftSidebarW, rightSidebarW]);
+    window.addEventListener("pointercancel", onUp);
+  }, [leftSidebarW]);
 
   return (
     <>
@@ -1676,14 +1652,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
               style={{ width: 148, height: "auto" }}
             />
           </Link>
-          <button
-            type="button"
-            className="phase2-button phase2-quiet"
-            onClick={() => setLogoutConfirmOpen(true)}
-            disabled={loggingOut}
-          >
-            <LogOut size={15} /> {loggingOut ? "Signing out…" : "Logout"}
-          </button>
+          <WorkspaceProfileLink name={userName} email={userEmail} />
         </header>
 
         <div className="phase2-mobile-gate-body">
@@ -1807,16 +1776,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
               <ShieldCheck size={15} /> Admin
             </Link>
           )}
-          <button
-            type="button"
-            className="phase2-button phase2-quiet"
-            onClick={() => setLogoutConfirmOpen(true)}
-            disabled={loggingOut}
-            title={userEmail ? `Sign out (${userEmail})` : "Sign out"}
-            aria-label="Sign out"
-          >
-            <LogOut size={15} /> {loggingOut ? "Signing out…" : "Logout"}
-          </button>
+          <WorkspaceProfileLink name={userName} email={userEmail} />
         </div>
       </nav>
 
@@ -1940,7 +1900,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
           </button>
         </aside>
 
-        <aside className="phase2-parts-panel">
+        <aside id="workspace-sidebar" className={`phase2-parts-panel ${activePanel === "settings" ? "phase2-settings-sidebar" : ""}`}>
           {activePanel === "parts" ? (
             <>
               <div className="phase2-panel-heading phase2-parts-heading">
@@ -2156,7 +2116,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                   <FileUp size={19} />
                 </span>
                 <strong>No parts loaded</strong>
-                <p>Import an SVG, DXF, PDF, or raster image to begin.</p>
+                <p>Import an SVG or ASCII DXF file (or open a .dottnest project) to begin.</p>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
                   <button className="phase2-button phase2-primary" onClick={() => fileInputRef.current?.click()}>
                     Choose file
@@ -2235,8 +2195,8 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                         <div
                           key={ko.id}
                           style={{
-                            border: isSel ? "1px solid #FB6107" : "1px solid #CCC5B9",
-                            background: isSel ? "#FFECDF" : "#FFFFFF",
+                            border: isSel ? "1px solid #FB6107" : "1px solid #e5e7eb",
+                            background: isSel ? "#fff1e8" : "#FFFFFF",
                             borderRadius: 8,
                             padding: 10,
                             marginBottom: 8,
@@ -2382,16 +2342,18 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
             <>
               <div className="phase2-panel-heading">
                 <div>
-                  <span className="phase2-kicker">ALL SETTINGS</span>
+                  <span className="phase2-kicker">YOUR WORKSPACE</span>
                   <h2>Sheet, Solver & Export</h2>
                 </div>
               </div>
-              <div className="phase2-inspector-scroll">
+              <div className="phase2-inspector-scroll phase2-settings-scroll">
+                <section className="phase2-settings-card">
                 <div className="phase2-inspector-section" style={{ borderTop: 0, marginTop: 0 }}>
+                  <span className="phase2-settings-group-title"><Layers size={15} aria-hidden="true" /> Material &amp; dimensions</span>
                   <div className="phase2-check-row">
                     <span>Display units</span>
-                    <span style={{ display: "inline-flex", gap: 10, fontSize: 12 }}>
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <span className="phase2-unit-switch">
+                      <label>
                         <input
                           type="radio"
                           name="sidebarDisplayUnit"
@@ -2405,7 +2367,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                         />
                         in
                       </label>
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <label>
                         <input
                           type="radio"
                           name="sidebarDisplayUnit"
@@ -2421,7 +2383,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                       </label>
                     </span>
                   </div>
-                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                  <div className="phase2-sheet-presets">
                     {[
                       ["4×8 ft (Max)", MAX_SHEET_SHORT_MM, MAX_SHEET_LONG_MM],
                       ["4×4 ft", MAX_SHEET_SHORT_MM, MAX_SHEET_SHORT_MM],
@@ -2431,8 +2393,8 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                       <button
                         key={label}
                         type="button"
-                        className="phase2-button phase2-quiet"
-                        style={{ height: 24, padding: "0 7px", fontSize: 10.5 }}
+                        className={`phase2-button phase2-quiet phase2-preset-button ${project.sheet.widthMm === pw && project.sheet.heightMm === ph ? "is-active" : ""}`}
+                        aria-pressed={project.sheet.widthMm === pw && project.sheet.heightMm === ph}
                         onClick={() => {
                           commitProject((cur) => ({
                             ...cur,
@@ -2527,8 +2489,9 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                   ))}
                 </div>
 
-                <div className="phase2-inspector-section">
-                  <span className="phase2-kicker">SOLVER & CLEARANCE</span>
+                </section>
+                <div className="phase2-inspector-section phase2-settings-card">
+                  <span className="phase2-settings-group-title"><SlidersHorizontal size={15} aria-hidden="true" /> Solver &amp; clearance</span>
                   <div className="phase2-check-row">
                     <span style={{ display: "inline-flex", alignItems: "center" }}>
                       Rotation
@@ -2746,8 +2709,8 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                   </div>
                 </div>
 
-                <div className="phase2-inspector-section">
-                  <span className="phase2-kicker">IMPORT, CURVES & GA TUNING</span>
+                <div className="phase2-inspector-section phase2-settings-card">
+                  <span className="phase2-settings-group-title"><FileCode2 size={15} aria-hidden="true" /> Import, curves &amp; tuning</span>
                   <div className="phase2-check-row">
                     <span style={{ display: "inline-flex", alignItems: "center" }}>
                       Curve tolerance ({displayUnit})
@@ -2969,10 +2932,26 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
           className={`phase2-resizer ${resizingSide === "left" ? "is-active" : ""}`}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize parts sidebar"
+          aria-label="Resize workspace sidebar"
+          aria-controls="workspace-sidebar"
+          aria-valuemin={MIN_SIDEBAR_WIDTH}
+          aria-valuemax={MAX_SIDEBAR_WIDTH}
+          aria-valuenow={leftSidebarW}
+          tabIndex={0}
           title="Drag to resize · Double-click to reset"
-          onPointerDown={(e) => startResize("left", e.clientX)}
-          onDoubleClick={() => setLeftSidebarW(310)}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            startResize(e.clientX);
+          }}
+          onDoubleClick={() => setLeftSidebarW(DEFAULT_SIDEBAR_WIDTH)}
+          onKeyDown={(e) => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+            e.preventDefault();
+            setLeftSidebarW((width) => clampSidebarWidth(
+              e.key === "Home" ? MIN_SIDEBAR_WIDTH : e.key === "End" ? MAX_SIDEBAR_WIDTH : width + (e.key === "ArrowRight" ? 16 : -16),
+            ));
+          }}
         />
 
         <section className="phase2-canvas-area" aria-label="Sheet preview">
@@ -3314,7 +3293,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                 <X size={16} />
               </button>
             </div>
-            <p style={{ margin: 0, color: "#4a5d52" }}>
+            <p style={{ margin: 0, color: "#6b7280" }}>
               This {unitPrompt.format.toUpperCase()} file does not specify physical units. Choose the unit system used by your design tool:
             </p>
             <label className="phase2-check-row">
@@ -3344,12 +3323,6 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
       )}
 
       {/* Export Modal */}
-      <ConfirmLogoutModal
-        open={logoutConfirmOpen}
-        loading={loggingOut}
-        onCancel={() => setLogoutConfirmOpen(false)}
-        onConfirm={handleLogout}
-      />
       <SettingsSyncModals sync={settingsSync} />
       {exportModalOpen && (
         <div className="phase2-modal-backdrop" onClick={() => setExportModalOpen(false)}>
@@ -3384,7 +3357,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
               </button>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", border: "1px solid #ccc5b9", borderRadius: 9, background: "#fff", overflow: "hidden" }}>
+            <div style={{ display: "flex", alignItems: "center", border: "1px solid #e5e7eb", borderRadius: 9, background: "#fff", overflow: "hidden" }}>
               <input
                 id="export-file-name"
                 type="text"
@@ -3392,9 +3365,9 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                 value={exportFileName}
                 placeholder="dott-nest-layout"
                 onChange={(e) => setExportFileName(e.target.value)}
-                style={{ flex: 1, height: 36, border: 0, padding: "0 11px", fontSize: 13, color: "#252422", outline: "none" }}
+                style={{ flex: 1, height: 36, border: 0, padding: "0 11px", fontSize: 13, color: "#101217", outline: "none" }}
               />
-              <span style={{ padding: "0 10px", fontSize: 11, fontWeight: 700, color: "#696259", background: "#faf7f0", height: 36, display: "inline-flex", alignItems: "center", borderLeft: "1px solid #ede7dc" }}>
+              <span style={{ padding: "0 10px", fontSize: 11, fontWeight: 700, color: "#6b7280", background: "#fafaf8", height: 36, display: "inline-flex", alignItems: "center", borderLeft: "1px solid #e5e7eb" }}>
                 .{sheetCount > 1 && exportScope === "all" ? "zip" : exportFormat}
               </span>
             </div>
@@ -3417,15 +3390,15 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                       textAlign: "left",
                       padding: "8px 10px",
                       borderRadius: 9,
-                      border: active ? "1.5px solid #fb6107" : "1px solid #d9d4cb",
+                      border: active ? "1.5px solid #fb6107" : "1px solid #e5e7eb",
                       background: active ? "#fff4ec" : "#ffffff",
                       cursor: "pointer",
                     }}
                   >
-                    <FileCode2 size={16} color={active ? "#fb6107" : "#696259"} />
+                    <FileCode2 size={16} color={active ? "#fb6107" : "#6b7280"} />
                     <div>
-                      <div style={{ fontSize: 12.5, fontWeight: 700, color: "#252422", lineHeight: 1.2 }}>{title}</div>
-                      <div style={{ fontSize: 10.5, color: "#696259" }}>{sub}</div>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: "#101217", lineHeight: 1.2 }}>{title}</div>
+                      <div style={{ fontSize: 10.5, color: "#6b7280" }}>{sub}</div>
                     </div>
                   </button>
                 );
@@ -3452,9 +3425,9 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                           textAlign: "left",
                           padding: "8px 10px",
                           borderRadius: 9,
-                          border: active ? "1.5px solid #252422" : "1px solid #d9d4cb",
-                          background: active ? "#252422" : "#ffffff",
-                          color: active ? "#fffcf2" : "#252422",
+                          border: active ? "1.5px solid #101217" : "1px solid #e5e7eb",
+                          background: active ? "#101217" : "#ffffff",
+                          color: active ? "#fafaf8" : "#101217",
                           cursor: "pointer",
                         }}
                       >
@@ -3468,7 +3441,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                   })}
                 </div>
                 {exportScope === "selected" && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "8px 10px", background: "#faf7f0", borderRadius: 8, border: "1px solid #ede7dc" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "8px 10px", background: "#fafaf8", borderRadius: 8, border: "1px solid #e5e7eb" }}>
                     {Array.from({ length: sheetCount }, (_, i) => {
                       const checked = exportSelectedSheets.includes(i);
                       return (
@@ -3484,9 +3457,9 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
                             height: 28,
                             padding: "0 10px",
                             borderRadius: 7,
-                            border: checked ? "1px solid #fb6107" : "1px solid #d9d4cb",
+                            border: checked ? "1px solid #fb6107" : "1px solid #e5e7eb",
                             background: checked ? "#fff4ec" : "#ffffff",
-                            color: checked ? "#a63a00" : "#403d39",
+                            color: checked ? "#a63a00" : "#20242c",
                             fontSize: 11.5,
                             fontWeight: 700,
                             cursor: "pointer",
@@ -3502,7 +3475,7 @@ export default function Workspace({ userId = "", userEmail = "", userRole = "USE
             )}
 
             {exportFormat === "svg" && (
-              <label className="phase2-check-row" style={{ padding: "7px 10px", background: "#faf7f0", borderRadius: 8, border: "1px solid #ede7dc" }}>
+              <label className="phase2-check-row" style={{ padding: "7px 10px", background: "#fafaf8", borderRadius: 8, border: "1px solid #e5e7eb" }}>
                 <span style={{ fontSize: 12 }}>Include sheet border reference</span>
                 <input
                   type="checkbox"
