@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, LogIn, Mail, Menu, X } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -71,6 +71,23 @@ export function PublicHeader({ activeRoute = "/" }) {
   const [openMenu, setOpenMenu] = useState(null);
   const [user, setUser] = useState(null);
   const navRef = useRef(null);
+  const mobileButtonRef = useRef(null);
+  const mobileNavId = useId();
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = (event) => {
+      if (event.matches) setMobileOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      desktop.removeEventListener("change", closeOnDesktop);
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     let active = true;
@@ -97,10 +114,17 @@ export function PublicHeader({ activeRoute = "/" }) {
     function handleOutside(e) {
       if (navRef.current && !navRef.current.contains(e.target)) {
         setOpenMenu(null);
+        setMobileOpen(false);
       }
     }
     function handleEsc(e) {
-      if (e.key === "Escape") setOpenMenu(null);
+      if (e.key === "Escape") {
+        setOpenMenu(null);
+        setMobileOpen(false);
+        if (mobileButtonRef.current?.getAttribute("aria-expanded") === "true") {
+          mobileButtonRef.current.focus({ preventScroll: true });
+        }
+      }
     }
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("keydown", handleEsc);
@@ -224,10 +248,12 @@ export function PublicHeader({ activeRoute = "/" }) {
         </div>
 
         <button
+          ref={mobileButtonRef}
           type="button"
           className="lg:hidden inline-flex items-center justify-center"
           aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={mobileOpen}
+          aria-controls={mobileNavId}
           onClick={() => setMobileOpen((v) => !v)}
           style={{
             width: 40,
@@ -244,8 +270,10 @@ export function PublicHeader({ activeRoute = "/" }) {
       </div>
 
       {mobileOpen && (
-        <div
-          className="lg:hidden"
+        <nav
+          id={mobileNavId}
+          aria-label="Mobile navigation"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-73px)] overflow-y-auto overscroll-contain lg:hidden"
           style={{
             borderTop: "1px solid rgba(229, 231, 235, 0.12)",
             background: "#101217",
@@ -310,7 +338,7 @@ export function PublicHeader({ activeRoute = "/" }) {
               </Link>
             )}
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

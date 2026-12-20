@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import { BRAND, getCanonicalUrl } from "@/config/brand";
 import { PublicFooter, PublicHeader } from "@/components/shared/PublicChrome";
-import RecentProjectCard from "./RecentProjectCard";
 import HeroNestingDemo from "./HeroNestingDemo";
+import heroStyles from "./HeroNestingDemo.module.css";
 import InteractiveWorkflow from "./InteractiveWorkflow";
 import UseCasesShowcase from "./UseCasesShowcase";
 import FormatExplorer from "./FormatExplorer";
@@ -184,85 +184,55 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <PublicHeader activeRoute="/" />
 
-      {/* 1. Editorial Hero — Cloud White */}
-      <section className="relative overflow-hidden border-b border-[#E5E7EB] bg-[#FAFAF8]">
-        {/* Subtle modern architectural dot grid & ambient glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(#D1D5DB_1px,transparent_1px)] [background-size:24px_24px] opacity-45"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-32 -top-32 h-[420px] w-[420px] rounded-full bg-[#FB6107]/10 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 left-1/4 h-[340px] w-[340px] rounded-full bg-[#5271FF]/8 blur-3xl"
-        />
+      <HeroNestingDemo>
+        <div className={heroStyles.copy} data-hero-copy>
+          <a
+            href={BRAND.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2.5 text-sm text-[var(--dn-text-secondary)] transition-opacity hover:opacity-70"
+            data-hero-enter
+          >
+            <span>A product by</span>
+            <Image src="/onedott-logo.png" alt="OneDott" width={82} height={24} className="h-auto w-[82px]" />
+          </a>
 
-        <div className="dn-wrap relative z-10 flex min-h-[calc(100dvh-73px)] items-center py-10 sm:py-12 lg:py-8">
-          <div className="grid w-full items-center gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
-            <div>
-              <a
-                href={BRAND.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2.5 rounded-full border border-[#E5E7EB] bg-white/90 px-3.5 py-1.5 text-xs font-medium text-[#101217] shadow-xs backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#101217]/30"
-              >
-                <span>A product by</span>
-                <Image src="/onedott-logo.png" alt="OneDott" width={72} height={20} priority />
-              </a>
+          <h1
+            id="home-hero-heading"
+            className={`${heroStyles.heading} font-bold`}
+            data-hero-enter
+          >
+            Every<br />
+            millimetre<br />
+            <span className="text-[var(--dn-accent)]">matters.</span>
+          </h1>
+          <p className={`${heroStyles.description} text-[var(--dn-text-secondary)]`} data-hero-enter>
+            Turn complex cutting shapes into efficient layouts. Import SVG or DXF files, optimize material usage
+            and export cutting-ready layouts directly from your browser.
+          </p>
 
-              <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-[#101217] sm:text-5xl lg:text-[3.5rem] lg:leading-[1.06]">
-                Make every sheet <span className="text-[#FB6107]">count.</span>
-              </h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#20242C]/80 sm:text-lg">
-                DottNest is a free, browser-native true-shape nesting studio for laser cutting, sign making, and CNC
-                fabrication. Pack irregular parts tighter and export validated SVG or ASCII DXF layouts.
-              </p>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3.5">
-                <Link
-                  href="/workspace"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#FB6107] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_10px_25px_-5px_rgba(251,97,7,0.35)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#e55604] hover:shadow-[0_14px_28px_-5px_rgba(251,97,7,0.45)]"
-                >
-                  Start nesting <ArrowRight size={16} />
-                </Link>
-                <a
-                  href="#workflow"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white/90 px-6 py-3.5 text-sm font-semibold text-[#101217] shadow-xs backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#101217]/30"
-                >
-                  See how it works
-                </a>
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#20242C]/65">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#FB6107]" />
-                  Free to use
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" />
-                  Runs locally in your browser
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#101217]/40" />
-                  No CAD install required
-                </span>
-              </div>
-
-              <div className="mt-5">
-                <RecentProjectCard />
-              </div>
-            </div>
-
-            <div>
-              <HeroNestingDemo />
-            </div>
+          <div className={`${heroStyles.actions} flex flex-wrap gap-3`} data-hero-enter>
+            <Link
+              href="/workspace"
+              className="group inline-flex min-h-12 items-center justify-center gap-4 rounded-md bg-[var(--dn-accent)] px-5 text-sm font-semibold text-[var(--dn-text)] transition-colors hover:bg-[var(--dn-accent-hover)] motion-reduce:transition-none"
+            >
+              Start nesting <ArrowRight size={16} className="transition-transform group-hover:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none" />
+            </Link>
+            <a
+              href="#workflow"
+              className="inline-flex min-h-12 items-center justify-center rounded-md border border-[var(--dn-border)] px-5 text-sm font-medium transition-colors hover:border-[var(--dn-text-secondary)] hover:bg-[var(--dn-subtle)] motion-reduce:transition-none"
+            >
+              See how it works
+            </a>
           </div>
-        </div>
-      </section>
 
+          <p className={`${heroStyles.benefits} flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--dn-text-muted)] sm:text-xs`} data-hero-enter>
+            <span>Free to use</span><span aria-hidden="true">·</span>
+            <span>Browser-based</span><span aria-hidden="true">·</span>
+            <span>SVG &amp; DXF support</span>
+          </p>
+        </div>
+      </HeroNestingDemo>
       {/* 2. Features & Editorial Pillars — Architectural Bento Grid */}
       <section id="features" className="border-b border-[#E5E7EB] bg-white py-20 sm:py-24">
         <div className="dn-wrap">
