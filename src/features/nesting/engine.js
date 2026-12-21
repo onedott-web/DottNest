@@ -26,6 +26,45 @@ function getEffectiveGap(sheet, settings) {
   return gap + kerf;
 }
 
+function simplifyPolygon(points, epsilon = 0.25) {
+  if (!points || points.length <= 32) return points;
+  const sqEps = epsilon * epsilon;
+
+  const sqDistToSeg = (p, a, b) => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return (p.x - a.x) ** 2 + (p.y - a.y) ** 2;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+    const px = a.x + t * dx;
+    const py = a.y + t * dy;
+    return (p.x - px) ** 2 + (p.y - py) ** 2;
+  };
+
+  const rdp = (pts) => {
+    if (pts.length <= 2) return pts;
+    let maxD = 0;
+    let idx = 0;
+    const last = pts.length - 1;
+    for (let i = 1; i < last; i += 1) {
+      const d = sqDistToSeg(pts[i], pts[0], pts[last]);
+      if (d > maxD) {
+        maxD = d;
+        idx = i;
+      }
+    }
+    if (maxD <= sqEps) return [pts[0], pts[last]];
+    const left = rdp(pts.slice(0, idx + 1));
+    const right = rdp(pts.slice(idx));
+    return [...left.slice(0, -1), ...right];
+  };
+
+  const closed = [...points, points[0]];
+  const simplified = rdp(closed);
+  simplified.pop();
+  return simplified.length >= 3 ? simplified : points;
+}
+
 function buildVariants(part, allowedRotations, allowMirror, effectiveGap) {
   const variants = [];
   const mirrors = allowMirror ? [false, true] : [false];
@@ -38,6 +77,8 @@ function buildVariants(part, allowedRotations, allowMirror, effectiveGap) {
       const localPoly = translatePolygon(rotated, -b.minX, -b.minY);
       const localBounds = { minX: 0, minY: 0, maxX: b.maxX - b.minX, maxY: b.maxY - b.minY };
       const localHoles = baseHoles.map((h) => translatePolygon(rotatePolygon(h, deg), -b.minX, -b.minY));
+      const searchPoly = simplifyPolygon(localPoly, 0.25);
+      const extraBuffer = searchPoly !== localPoly ? 0.25 : 0;
       variants.push({
         rotationDeg: deg,
         mirrored,
@@ -48,7 +89,7 @@ function buildVariants(part, allowedRotations, allowMirror, effectiveGap) {
         height: localBounds.maxY,
         offsetX: -b.minX,
         offsetY: -b.minY,
-        expandedLocal: offsetPolygon(localPoly, effectiveGap + 0.02),
+        expandedLocal: offsetPolygon(searchPoly, effectiveGap + 0.02 + extraBuffer),
       });
     }
   }
@@ -59,8 +100,10 @@ function scoreLayout(placements, unplaced, sheetCount, objective, grainDirection
   const unplacedCount = unplaced.length;
   let maxExtent = 0;
   let totalAreaExtent = 0;
+  let compactnessSum = 0;
   const sheetBounds = new Map();
   for (const p of placements) {
+    compactnessSum += p.bounds.maxX + p.bounds.maxY;
     const sb = sheetBounds.get(p.sheetIndex) || { maxX: 0, maxY: 0 };
     if (p.bounds.maxX > sb.maxX) sb.maxX = p.bounds.maxX;
     if (p.bounds.maxY > sb.maxY) sb.maxY = p.bounds.maxY;
@@ -82,6 +125,7 @@ function scoreLayout(placements, unplaced, sheetCount, objective, grainDirection
     sheetCount,
     maxExtent,
     totalAreaExtent,
+    compactnessSum,
   };
 }
 
@@ -90,7 +134,8 @@ function isBetterScore(a, b) {
   if (a.unplacedCount !== b.unplacedCount) return a.unplacedCount < b.unplacedCount;
   if (a.sheetCount !== b.sheetCount) return a.sheetCount < b.sheetCount;
   if (Math.abs(a.maxExtent - b.maxExtent) > 1e-4) return a.maxExtent < b.maxExtent;
-  return a.totalAreaExtent < b.totalAreaExtent - 1e-4;
+  if (Math.abs(a.totalAreaExtent - b.totalAreaExtent) > 1e-4) return a.totalAreaExtent < b.totalAreaExtent;
+  return a.compactnessSum < b.compactnessSum - 1e-4;
 }
 
 function evaluateOrder({
@@ -425,7 +470,7 @@ export function runNestingSearch(parts, sheet, settings = {}, callbacks = {}) {
 
   const byHeight = [...indices].sort((a, b) => (queue[b].heightMm || 0) - (queue[a].heightMm || 0));
   const baselineOrders = [byArea, byMaxDim, byBboxArea, byHeight];
-  const minTrials = Math.min(maxTrials, baselineOrders.length);
+  const minTrials = settings.budgetMode === "fast" || n > 80 ? 1 : Math.min(maxTrials, baselineOrders.length);
   let best = null;
   let totalChecks = 0;
   let evaluations = 0;
