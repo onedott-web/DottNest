@@ -53,88 +53,127 @@ export default function AdminOverviewView() {
   const m = data?.metrics || {};
 
   return (
-    <>
-      <div className="dn-admin-head">
+    <div className="space-y-6">
+      {/* Header Bar */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1>Admin Overview</h1>
-          <p>Monitor verified accounts, workspace usage time, login/logout activity, and daily trends.</p>
+          <span className="inline-flex items-center rounded-full border border-[#E5E7EB] bg-white px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FB6107] shadow-xs">
+            Admin Console
+          </span>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#101217] sm:text-3xl">
+            Overview
+          </h1>
+          <p className="mt-1 text-sm text-[#4B5563]">
+            Monitor verified accounts, workspace usage time, login/logout activity, and daily trends.
+          </p>
         </div>
-        <button type="button" className="dn-admin-btn" onClick={loadOverview} disabled={loading}>
-          <RefreshCw size={15} /> Refresh
+
+        <button
+          type="button"
+          onClick={loadOverview}
+          disabled={loading}
+          className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-bold !text-[#101217] shadow-xs transition hover:border-[#101217]/30 disabled:opacity-60"
+        >
+          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          Refresh
         </button>
       </div>
 
-      {error ? <div className="dn-admin-pill dn-pill-danger">{error}</div> : null}
+      {error ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+          {error}
+        </div>
+      ) : null}
 
-      <section className="dn-admin-kpis">
-        <div className="dn-admin-kpi">
-          <div className="dn-admin-kpi-top">
-            <span className="dn-admin-kpi-label">Total Users</span>
-            <span className="dn-admin-kpi-icon">
+      {/* 4-Column Bento KPI Strip */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-xs transition hover:border-[#101217]/20">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#4B5563]">Total Users</span>
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FB6107]/10 text-[#FB6107]">
               <Users size={17} />
             </span>
           </div>
-          <span className="dn-admin-kpi-val">{loading ? "—" : m.totalUsers ?? 0}</span>
-          <span className="dn-admin-kpi-sub">
+          <div className="mt-3 text-3xl font-extrabold tracking-tight text-[#101217]">
+            {loading ? "—" : m.totalUsers ?? 0}
+          </div>
+          <div className="mt-1.5 text-xs font-medium text-[#4B5563]">
             {m.activeUsers ?? 0} active · {m.suspendedUsers ?? 0} suspended
-          </span>
+          </div>
         </div>
 
-        <div className="dn-admin-kpi">
-          <div className="dn-admin-kpi-top">
-            <span className="dn-admin-kpi-label">Active Today</span>
-            <span className="dn-admin-kpi-icon">
+        <div className="rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-xs transition hover:border-[#101217]/20">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#4B5563]">Active Today</span>
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#5271FF]/10 text-[#5271FF]">
               <Activity size={17} />
             </span>
           </div>
-          <span className="dn-admin-kpi-val">{loading ? "—" : m.activeToday ?? 0}</span>
-          <span className="dn-admin-kpi-sub">{m.totalSessions ?? 0} total sessions</span>
+          <div className="mt-3 text-3xl font-extrabold tracking-tight text-[#101217]">
+            {loading ? "—" : m.activeToday ?? 0}
+          </div>
+          <div className="mt-1.5 text-xs font-medium text-[#4B5563]">
+            {m.totalSessions ?? 0} total sessions
+          </div>
         </div>
 
-        <div className="dn-admin-kpi">
-          <div className="dn-admin-kpi-top">
-            <span className="dn-admin-kpi-label">Total Usage Time</span>
-            <span className="dn-admin-kpi-icon">
+        <div className="rounded-3xl border border-[#101217] bg-[#101217] p-5 text-white shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-white/65">Usage Time</span>
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-[#C6F36B]">
               <Clock size={17} />
             </span>
           </div>
-          <span className="dn-admin-kpi-val">{loading ? "—" : formatDuration(m.totalUsageSeconds ?? 0)}</span>
-          <span className="dn-admin-kpi-sub">Tracked across workspace</span>
+          <div className="mt-3 text-3xl font-extrabold tracking-tight text-white">
+            {loading ? "—" : formatDuration(m.totalUsageSeconds ?? 0)}
+          </div>
+          <div className="mt-1.5 text-xs font-medium text-[#C6F36B]">
+            Tracked across workspace
+          </div>
         </div>
 
-        <div className="dn-admin-kpi">
-          <div className="dn-admin-kpi-top">
-            <span className="dn-admin-kpi-label">Subscriptions</span>
-            <span className="dn-admin-kpi-icon">
+        <div className="rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-xs transition hover:border-[#101217]/20">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#4B5563]">Subscriptions</span>
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#C5B8F5]/35 text-[#101217]">
               <CreditCard size={17} />
             </span>
           </div>
-          <span className="dn-admin-kpi-val">{loading ? "—" : m.activeSubscriptions ?? 0}</span>
-          <span className="dn-admin-kpi-sub">{m.pendingInvites ?? 0} pending Gmail invites</span>
+          <div className="mt-3 text-3xl font-extrabold tracking-tight text-[#101217]">
+            {loading ? "—" : m.activeSubscriptions ?? 0}
+          </div>
+          <div className="mt-1.5 text-xs font-medium text-[#4B5563]">
+            {m.pendingInvites ?? 0} pending invites
+          </div>
         </div>
       </section>
 
-      <section className="dn-admin-grid-2">
-        <div className="dn-admin-card">
-          <div className="dn-admin-card-head">
-            <h2>14-Day Usage &amp; Login Trend</h2>
+      {/* Analytics Charts */}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-[1.45fr_0.55fr]">
+        <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-extrabold text-[#101217]">14-Day Usage &amp; Login Trend</h2>
           </div>
           <DailyUsageChart data={data?.dailyChart || []} showLogins />
         </div>
 
-        <div className="dn-admin-card">
-          <div className="dn-admin-card-head">
-            <h2>Auth Providers</h2>
+        <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-extrabold text-[#101217]">Auth Providers</h2>
           </div>
           <ProviderBreakdown items={data?.providerBreakdown || []} />
         </div>
       </section>
 
-      <section className="dn-admin-card">
-        <div className="dn-admin-card-head">
-          <h2>Recent Login &amp; Logout Activity</h2>
-          <Link href="/admin/logs" className="dn-admin-btn">
-            All logs <ArrowRight size={15} />
+      {/* Recent Login & Logout Activity */}
+      <section className="rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-extrabold text-[#101217]">Recent Login &amp; Logout Activity</h2>
+          <Link
+            href="/admin/logs"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FAFAF8] px-4 text-xs font-bold !text-[#101217] transition hover:border-[#101217]/30"
+          >
+            All logs <ArrowRight size={14} />
           </Link>
         </div>
         <div className="dn-admin-table-wrap">
@@ -159,7 +198,7 @@ export default function AdminOverviewView() {
                         <Link href={`/admin/users/${log.user?.id}`} className="dn-user-link">
                           {log.user?.fullName || log.user?.email || "User"}
                         </Link>
-                        <div style={{ fontSize: "0.8rem", color: "#696259" }}>{log.user?.email}</div>
+                        <div className="text-xs text-[#4B5563]">{log.user?.email}</div>
                       </div>
                     </div>
                   </td>
@@ -182,7 +221,7 @@ export default function AdminOverviewView() {
               ))}
               {!loading && !(data?.recentActivity || []).length ? (
                 <tr>
-                  <td colSpan={4} style={{ color: "#696259" }}>
+                  <td colSpan={4} className="text-[#4B5563]">
                     No login or logout events recorded yet.
                   </td>
                 </tr>
@@ -192,11 +231,15 @@ export default function AdminOverviewView() {
         </div>
       </section>
 
-      <section className="dn-admin-card">
-        <div className="dn-admin-card-head">
-          <h2>Recent Signups</h2>
-          <Link href="/admin/users" className="dn-admin-btn">
-            Manage users <ArrowRight size={15} />
+      {/* Recent Signups */}
+      <section className="rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-extrabold text-[#101217]">Recent Signups</h2>
+          <Link
+            href="/admin/users"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FAFAF8] px-4 text-xs font-bold !text-[#101217] transition hover:border-[#101217]/30"
+          >
+            Manage users <ArrowRight size={14} />
           </Link>
         </div>
         <div className="dn-admin-table-wrap">
@@ -222,7 +265,7 @@ export default function AdminOverviewView() {
                         <Link href={`/admin/users/${u.id}`} className="dn-user-link">
                           {u.fullName || "—"}
                         </Link>
-                        <div style={{ fontSize: "0.82rem", color: "#696259" }}>{u.email}</div>
+                        <div className="text-xs text-[#4B5563]">{u.email}</div>
                       </div>
                     </div>
                   </td>
@@ -240,7 +283,7 @@ export default function AdminOverviewView() {
               ))}
               {!loading && !(data?.recentUsers || []).length ? (
                 <tr>
-                  <td colSpan={5} style={{ color: "#696259" }}>
+                  <td colSpan={5} className="text-[#4B5563]">
                     No user profiles synced yet.
                   </td>
                 </tr>
@@ -249,6 +292,6 @@ export default function AdminOverviewView() {
           </table>
         </div>
       </section>
-    </>
+    </div>
   );
 }

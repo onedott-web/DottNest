@@ -1187,3 +1187,248 @@
   .dn-admin-pagination > div { flex-wrap: wrap; }
   .dn-admin-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* === Modern Website Design System Alignment === */
+.dn-admin-root {
+  background: #fafaf8;
+  color: #101217;
+}
+
+.dn-admin-sidebar {
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+}
+
+.dn-admin-brand {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.dn-admin-badge {
+  background: rgba(251, 97, 7, 0.1);
+  color: #fb6107;
+  border: 1px solid rgba(251, 97, 7, 0.25);
+}
+
+.dn-admin-nav-label {
+  color: #6b7280;
+}
+
+.dn-admin-nav a {
+  color: #20242c;
+  border-radius: 999px;
+  padding: 10px 14px;
+}
+
+.dn-admin-nav a:hover {
+  background: #fafaf8;
+  color: #101217;
+}
+
+.dn-admin-nav a.is-active {
+  background: #101217;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 8px 20px -8px rgba(16, 18, 23, 0.35);
+}
+
+.dn-admin-nav a.is-active svg {
+  color: #fb6107;
+}
+
+.dn-admin-side-foot {
+  border-top: 1px solid #e5e7eb;
+}
+
+.dn-admin-account-card {
+  background: #fafaf8;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+}
+
+.dn-admin-avatar {
+  background: #101217;
+  color: #ffffff;
+}
+
+.dn-admin-kpi,
+.dn-admin-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 22px;
+  box-shadow: 0 10px 30px -15px rgba(16, 18, 23, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.dn-admin-kpi:hover {
+  transform: translateY(-2px);
+  border-color: rgba(16, 18, 23, 0.2);
+  box-shadow: 0 16px 36px -15px rgba(16, 18, 23, 0.1);
+}
+
+.dn-admin-kpi-icon {
+  background: #fafaf8;
+  border: 1px solid #e5e7eb;
+  color: #fb6107;
+  border-radius: 12px;
+}
+
+.dn-admin-btn {
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #101217;
+  font-weight: 600;
+  transition: all 0.18s ease;
+}
+
+.dn-admin-btn:hover:not(:disabled) {
+  border-color: rgba(16, 18, 23, 0.3);
+  background: #fafaf8;
+}
+
+.dn-admin-btn-primary {
+  background: #fb6107;
+  border-color: #fb6107;
+  color: #ffffff;
+}
+
+.dn-admin-btn-primary:hover:not(:disabled) {
+  background: #e55604;
+  border-color: #e55604;
+}
+
+@media (max-width: 960px) {
+  .dn-admin-root {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* === High-Contrast Text & Snappy Performance Polish === */
+.dn-admin-head h1,
+.dn-admin-card-head h2,
+.dn-admin-kpi-val,
+.dn-admin-table td,
+.dn-admin-account-meta strong {
+  color: #101217;
+}
+
+.dn-admin-head p,
+.dn-admin-kpi-label,
+.dn-admin-kpi-sub,
+.dn-admin-table th,
+.dn-admin-account-meta span {
+  color: #4b5563;
+}
+
+.dn-admin-nav a.is-active {
+  color: #ffffff !important;
+}
+
+.dn-admin-btn {
+  color: #101217 !important;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.dn-admin-btn-primary {
+  color: #ffffff !important;
+}
+
+.dn-admin-kpi,
+.dn-admin-card {
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+
+/* === All Admin Pages: Modern Cards, Inputs, Pills & Mobile Polish === */
+.dn-admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.dn-admin-head h1 {
+  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #101217;
+}
+
+.dn-admin-card {
+  padding: 22px 24px;
+  margin-bottom: 18px;
+}
+
+.dn-admin-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dn-admin-card-head h2 {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #101217;
+}
+
+.dn-admin-table th {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #4b5563;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.dn-admin-table td {
+  border-bottom: 1px solid #f1f3f5;
+  color: #101217;
+}
+
+.dn-admin-table tr:hover td {
+  background: #fafaf8;
+}
+
+.dn-admin-input,
+.dn-admin-select,
+.dn-admin-textarea {
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #101217;
+}
+
+.dn-admin-input:focus,
+.dn-admin-select:focus,
+.dn-admin-textarea:focus {
+  outline: none;
+  border-color: #fb6107;
+  box-shadow: 0 0 0 3px rgba(251, 97, 7, 0.14);
+}
+
+.dn-admin-pill {
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 768px) {
+  .dn-admin-main {
+    padding: 16px 14px 36px;
+  }
+  .dn-admin-card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+  .dn-admin-kpis {
+    grid-template-columns: 1fr;
+  }
+}

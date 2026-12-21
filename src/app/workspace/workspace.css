@@ -3002,3 +3002,21 @@
     transform: rotate(360deg);
   }
 }
+
+
+/* === Modern Website Design System Polish === */
+.phase2-topbar {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.phase2-button {
+  border-radius: 999px;
+  transition: all 0.16s ease;
+}
+
+.phase2-panel,
+.phase2-card {
+  border-color: #e5e7eb;
+  border-radius: 16px;
+}
