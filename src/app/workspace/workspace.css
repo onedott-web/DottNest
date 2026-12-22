@@ -3025,3 +3025,21 @@
   color: #101217 !important;
   opacity: 0.72;
 }
+
+.phase2-button:disabled,
+.phase2-button:disabled *,
+.phase2-primary:disabled,
+.phase2-primary:disabled * {
+  color: #101217 !important;
+  opacity: 0.78 !important;
+}
+
+.phase2-import:disabled {
+  color: #101217 !important;
+  background: #fafaf8 !important;
+  opacity: 1 !important;
+}
+
+.phase2-import:disabled * {
+  color: #101217 !important;
+}

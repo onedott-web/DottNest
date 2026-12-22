@@ -1709,7 +1709,13 @@ export default function Workspace({ userId = "", userEmail = "", userName = "", 
           />
         </Link>
         <span className="phase2-divider" />
-        <button className="phase2-button phase2-import" onClick={() => fileInputRef.current?.click()} disabled={busy} title="Import design (Ctrl+I)">
+        <button
+          className="phase2-button phase2-import"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={busy}
+          title="Import design (Ctrl+I)"
+          style={busy ? { color: "#101217", backgroundColor: "#FAFAF8" } : undefined}
+        >
           <FileUp size={16} /> {busy ? "Working…" : "Import SVG / DXF"}
         </button>
         <button

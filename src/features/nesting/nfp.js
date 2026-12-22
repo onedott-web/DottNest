@@ -126,8 +126,10 @@ export function generateCandidates({
 
     // True-shape vertex-to-vertex contacts (sampled for O(1) per-pair candidate count)
     const expandedPlaced = placed.expandedPolygon || offsetPolygon(placed.polygon, effectiveGap + 0.02);
-    const stepA = Math.max(1, Math.floor(expandedPlaced.length / 5));
-    const stepB = Math.max(1, Math.floor(movingKeyPts.length / 4));
+    const maxSamplesA = placedOnSheet.length > 40 ? 3 : 5;
+    const maxSamplesB = placedOnSheet.length > 40 ? 3 : 4;
+    const stepA = Math.max(1, Math.floor(expandedPlaced.length / maxSamplesA));
+    const stepB = Math.max(1, Math.floor(movingKeyPts.length / maxSamplesB));
 
     for (let i = 0; i < expandedPlaced.length; i += stepA) {
       const targetPt = expandedPlaced[i];
@@ -151,6 +153,8 @@ export function generateCandidates({
         if (hb.maxX - hb.minX < w + 2 * effectiveGap || hb.maxY - hb.minY < h + 2 * effectiveGap) continue;
         addCandidate(hb.minX + effectiveGap, hb.minY + effectiveGap);
         addCandidate((hb.minX + hb.maxX - w) / 2, (hb.minY + hb.maxY - h) / 2);
+        addCandidate(hb.maxX - w - effectiveGap, hb.minY + effectiveGap);
+        addCandidate(hb.minX + effectiveGap, hb.maxY - h - effectiveGap);
       }
     }
   }
