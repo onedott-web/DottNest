@@ -166,11 +166,22 @@ export default function PrivacyView() {
               <span className="inline-flex items-center rounded-lg bg-[#C5B8F5]/40 px-2.5 py-1 font-mono text-xs font-bold text-[#101217]">
                 06
               </span>
-              <h2 className="mt-4 text-xl font-extrabold text-[#101217]">Security &amp; Usage Logs</h2>
+              <h2 className="mt-4 text-xl font-extrabold text-[#101217]">Security, Usage Logs &amp; Advertising</h2>
               <p className="mt-2.5 text-sm leading-relaxed text-[#20242C]/80 sm:text-base">
                 To protect accounts, enforce rate limits, and monitor service reliability, we record sign-up, login, and
                 logout timestamps, browser user-agent strings, and daily aggregate workspace activity counts (active
-                time, nesting runs, and exports). {BRAND.productName} does not set third-party advertising cookies.
+                time, nesting runs, and exports). On public pages, {BRAND.productName} uses Google AdSense, which may
+                use cookies or device identifiers to serve and measure ads. You can manage personalized ad preferences
+                at{" "}
+                <a
+                  href="https://adssettings.google.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#FB6107] hover:underline"
+                >
+                  Google Ad Settings
+                </a>
+                .
               </p>
             </article>
 

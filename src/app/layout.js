@@ -53,6 +53,9 @@ export const metadata = {
     "OneDott",
   ],
   formatDetection: { telephone: false },
+  other: {
+    "google-adsense-account": "ca-pub-5162289536932866",
+  },
   verification: {
     google: "zj-UvfgQ2W9yNMRgvzS-RvQjCYwiTuFhZlJmvow-0WU",
   },
@@ -99,6 +102,13 @@ export default function RootLayout({ children }) {
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5162289536932866"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
