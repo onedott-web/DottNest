@@ -3,6 +3,7 @@ import "./globals.css";
 import "./marketing.css";
 import "./workspace/workspace.css";
 import { BRAND } from "../config/brand.js";
+import { ScrollManager } from "../components/shared/ScrollManager";
 
 const homeTitle = "DottNest — Free Laser Cutting Nesting Software";
 const homeDescription =
@@ -109,7 +110,10 @@ export default function RootLayout({ children }) {
           crossOrigin="anonymous"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <ScrollManager />
+        {children}
+      </body>
     </html>
   );
 }

@@ -25,7 +25,7 @@ export function DailyUsageChart({ data = [], showLogins = true }) {
   const [selectedIdx, setSelectedIdx] = useState(null);
 
   if (!data.length) {
-    return <div style={{ padding: "28px 0", color: "#696259", fontSize: "0.9rem" }}>No usage data yet.</div>;
+    return <div style={{ padding: "28px 0", color: "#4b5563", fontSize: "0.875rem" }}>No usage data yet.</div>;
   }
 
   const width = 680;
@@ -79,8 +79,8 @@ export function DailyUsageChart({ data = [], showLogins = true }) {
           const val = Math.round(maxMinutes * ratio);
           return (
             <g key={ratio}>
-              <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="#ebe6dc" strokeWidth="1" />
-              <text x={padL - 8} y={y + 3} textAnchor="end" fontSize="10" fill="#696259">
+              <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="#e5e7eb" strokeWidth="1" />
+              <text x={padL - 8} y={y + 3} textAnchor="end" fontSize="10" fill="#4b5563" fontFamily="monospace">
                 {val}m
               </text>
             </g>
@@ -125,7 +125,7 @@ export function DailyUsageChart({ data = [], showLogins = true }) {
                   textAnchor="middle"
                   fontSize="10"
                   fontWeight={isSelected ? "700" : "400"}
-                  fill={isSelected ? "#252422" : "#696259"}
+                  fill={isSelected ? "#101217" : "#4b5563"}
                 >
                   {d.label}
                 </text>
@@ -136,7 +136,7 @@ export function DailyUsageChart({ data = [], showLogins = true }) {
 
         {showLogins && linePoints ? (
           <>
-            <polyline fill="none" stroke="#252422" strokeWidth="2.2" strokeLinejoin="round" points={linePoints} />
+            <polyline fill="none" stroke="#101217" strokeWidth="2.2" strokeLinejoin="round" points={linePoints} />
             {data.map((d, i) => {
               const x = padL + i * stepX + stepX / 2;
               const y = padT + plotH - ((d.logins || 0) / maxLogins) * (plotH * 0.85);
@@ -146,7 +146,7 @@ export function DailyUsageChart({ data = [], showLogins = true }) {
                   cx={x}
                   cy={y}
                   r={selectedIdx === i ? 4.8 : 3.2}
-                  fill="#252422"
+                  fill="#101217"
                   stroke="#ffffff"
                   strokeWidth="1.2"
                 />
@@ -162,7 +162,7 @@ export function DailyUsageChart({ data = [], showLogins = true }) {
 export function ProviderBreakdown({ items = [] }) {
   const total = items.reduce((sum, item) => sum + item.count, 0);
   if (!total) {
-    return <div style={{ color: "#696259", fontSize: "0.9rem" }}>No users yet.</div>;
+    return <div style={{ color: "#4b5563", fontSize: "0.875rem" }}>No users yet.</div>;
   }
 
   const googleCount = items.find((i) => i.provider === "google")?.count || 0;
@@ -174,7 +174,7 @@ export function ProviderBreakdown({ items = [] }) {
   return (
     <div className="dn-provider-donut-wrap">
       <svg viewBox="0 0 120 120" className="dn-provider-donut" role="img" aria-label="Auth provider split">
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="#252422" strokeWidth="14" />
+        <circle cx="60" cy="60" r={radius} fill="none" stroke="#101217" strokeWidth="13" />
         {googlePct > 0 ? (
           <circle
             cx="60"
@@ -182,16 +182,16 @@ export function ProviderBreakdown({ items = [] }) {
             r={radius}
             fill="none"
             stroke="#fb6107"
-            strokeWidth="14"
+            strokeWidth="13"
             strokeDasharray={`${googleDash} ${circumference}`}
             strokeLinecap="round"
             transform="rotate(-90 60 60)"
           />
         ) : null}
-        <text x="60" y="57" textAnchor="middle" fontSize="18" fontWeight="700" fill="#252422">
+        <text x="60" y="57" textAnchor="middle" fontSize="18" fontWeight="800" fill="#101217">
           {total}
         </text>
-        <text x="60" y="73" textAnchor="middle" fontSize="9.5" fill="#696259">
+        <text x="60" y="73" textAnchor="middle" fontSize="9.5" fill="#4b5563">
           Total users
         </text>
       </svg>
@@ -203,8 +203,8 @@ export function ProviderBreakdown({ items = [] }) {
           return (
             <div key={item.provider} className="dn-provider-row">
               <div className="dn-provider-meta">
-                <strong style={{ textTransform: "capitalize" }}>{item.provider}</strong>
-                <span>
+                <strong style={{ textTransform: "capitalize", color: "#101217" }}>{item.provider}</strong>
+                <span style={{ color: "#4b5563", fontVariantNumeric: "tabular-nums" }}>
                   {item.count} ({pct}%)
                 </span>
               </div>
@@ -213,7 +213,7 @@ export function ProviderBreakdown({ items = [] }) {
                   className="dn-provider-fill"
                   style={{
                     width: `${pct}%`,
-                    background: isGoogle ? "#fb6107" : "#252422",
+                    background: isGoogle ? "#fb6107" : "#101217",
                   }}
                 />
               </div>

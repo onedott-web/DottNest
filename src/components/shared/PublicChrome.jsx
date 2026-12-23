@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, LogIn, Mail, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LogIn, Mail, Menu, PlayCircle, X } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import FeedbackModal from "@/components/shared/FeedbackModal";
@@ -68,6 +68,7 @@ function getUserInitials(user) {
 
 export function PublicHeader({ activeRoute = "/" }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileGroup, setMobileGroup] = useState(null);
   const [openMenu, setOpenMenu] = useState(null);
   const [user, setUser] = useState(null);
   const navRef = useRef(null);
@@ -217,7 +218,13 @@ export function PublicHeader({ activeRoute = "/" }) {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="hidden items-center gap-2 lg:flex">
+          <Link
+            href="/#tutorial"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#5271FF]/25 bg-[#5271FF]/8 px-3.5 text-xs font-bold !text-[#5271FF] transition hover:-translate-y-0.5 hover:border-[#5271FF]/45 hover:bg-[#5271FF]/14"
+          >
+            <PlayCircle size={14} /> Tutorial
+          </Link>
           <Link
             href="/workspace"
             className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#FB6107] px-4 text-xs font-bold !text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-[#e55604]"
@@ -247,95 +254,151 @@ export function PublicHeader({ activeRoute = "/" }) {
           )}
         </div>
 
-        <button
-          ref={mobileButtonRef}
-          type="button"
-          className="lg:hidden inline-flex items-center justify-center"
-          aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={mobileOpen}
-          aria-controls={mobileNavId}
-          onClick={() => setMobileOpen((v) => !v)}
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 9,
-            border: "1px solid rgba(229, 231, 235, 0.22)",
-            background: "#20242C",
-            color: "#FFFFFF",
-            cursor: "pointer",
-          }}
-        >
-          {mobileOpen ? <X size={19} /> : <Menu size={19} />}
-        </button>
+        {/* Mobile Controls: Account / Sign-in BEFORE Hamburger */}
+        <div className="flex items-center gap-2 lg:hidden">
+          {user ? (
+            <Link
+              href="/account"
+              aria-label={`Account settings (${userLabel})`}
+              title={`Account settings · ${userLabel}`}
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-extrabold tracking-tight !text-white shadow-xs transition ${
+                activeRoute === "/account"
+                  ? "border-[#FB6107] bg-[#101217] ring-2 ring-[#FB6107]/25"
+                  : "border-[#101217] bg-[#101217]"
+              }`}
+            >
+              {userInitials}
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              aria-label="Sign in"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 text-xs font-bold !text-[#101217] shadow-xs transition hover:border-[#101217]/30"
+            >
+              <LogIn size={13} /> Sign in
+            </Link>
+          )}
+
+          <button
+            ref={mobileButtonRef}
+            type="button"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E5E7EB] bg-white !text-[#101217] shadow-xs transition hover:border-[#101217]/30"
+            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileOpen}
+            aria-controls={mobileNavId}
+            onClick={() => setMobileOpen((v) => !v)}
+          >
+            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (
         <nav
           id={mobileNavId}
           aria-label="Mobile navigation"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-73px)] overflow-y-auto overscroll-contain lg:hidden"
-          style={{
-            borderTop: "1px solid rgba(229, 231, 235, 0.12)",
-            background: "#101217",
-            padding: "16px 20px 24px",
-            display: "grid",
-            gap: 16,
-          }}
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-73px)] overflow-y-auto overscroll-contain border-t border-[#E5E7EB] bg-white p-4 shadow-2xl lg:hidden"
         >
-          {NAV_MENUS.map((group) => (
-            <div key={group.key} style={{ display: "grid", gap: 6 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#9CA3AF" }}>
-                {group.label}
-              </div>
-              {group.items.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  style={{ fontSize: 15, fontWeight: 500, color: "#FFFFFF", padding: "4px 0" }}
+          <div className="space-y-2">
+            {NAV_MENUS.map((group) => {
+              const expanded = mobileGroup === group.key;
+              return (
+                <div
+                  key={group.key}
+                  className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FAFAF8]"
                 >
-                  {item.title}
-                </Link>
-              ))}
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => setMobileGroup(expanded ? null : group.key)}
+                    className="flex w-full cursor-pointer items-center justify-between px-4 py-3.5 text-left text-sm font-bold !text-[#101217]"
+                  >
+                    <span>{group.label}</span>
+                    <ChevronDown
+                      size={16}
+                      className={`text-[#6B7280] transition-transform duration-200 ${
+                        expanded ? "rotate-180 text-[#FB6107]" : ""
+                      }`}
+                    />
+                  </button>
+                  <div
+                    className={`grid transition-all duration-200 ease-out ${
+                      expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="space-y-1 border-t border-[#E5E7EB] bg-white p-2">
+                        {group.items.map((item) => {
+                          const active = activeRoute === item.href;
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              onClick={() => setMobileOpen(false)}
+                              className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium no-underline transition ${
+                                active
+                                  ? "bg-[#FB6107]/10 !text-[#FB6107] font-semibold"
+                                  : "!text-[#101217] hover:bg-[#FAFAF8]"
+                              }`}
+                            >
+                              <span>{item.title}</span>
+                              {active ? <span className="h-1.5 w-1.5 rounded-full bg-[#FB6107]" /> : null}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 grid gap-2.5 border-t border-[#E5E7EB] pt-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                href="/#tutorial"
+                onClick={() => setMobileOpen(false)}
+                className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#5271FF]/25 bg-[#5271FF]/10 px-3 text-xs font-bold !text-[#5271FF]"
+              >
+                <PlayCircle size={15} /> Tutorial
+              </Link>
+              <Link
+                href="/workspace"
+                onClick={() => setMobileOpen(false)}
+                className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#FB6107] px-3 text-xs font-bold !text-white shadow-xs"
+              >
+                {user ? "Workspace" : "Start nesting"} <ArrowUpRight size={14} />
+              </Link>
             </div>
-          ))}
-          <div style={{ display: "grid", gap: 8, paddingTop: 8, borderTop: "1px solid rgba(229, 231, 235, 0.12)" }}>
-            <Link
-              href="/workspace"
-              onClick={() => setMobileOpen(false)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                height: 46,
-                borderRadius: 10,
-                background: "#FB6107",
-                color: "#101217",
-                fontWeight: 700,
-              }}
-            >
-              {user ? "Open workspace" : "Start nesting"} <ArrowUpRight size={15} />
-            </Link>
             {user ? (
               <Link
                 href="/account"
                 onClick={() => setMobileOpen(false)}
-                className="flex h-11 items-center justify-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold !text-white"
+                className="flex h-11 items-center justify-center gap-2.5 rounded-full border border-[#E5E7EB] bg-[#FAFAF8] px-4 text-xs font-bold !text-[#101217]"
               >
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white font-mono text-[11px] font-extrabold text-[#101217]">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#101217] font-mono text-[10px] font-extrabold text-white">
                   {userInitials}
                 </span>
                 Account settings
               </Link>
             ) : (
-              <Link
-                href="/login"
-                onClick={() => setMobileOpen(false)}
-                className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold !text-white"
-              >
-                <LogIn size={14} /> Sign in
-              </Link>
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-bold !text-[#101217]"
+                >
+                  <LogIn size={14} /> Sign in
+                </Link>
+                <Link
+                  href="/signup"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex h-11 items-center justify-center rounded-full bg-[#101217] px-4 text-xs font-bold !text-white"
+                >
+                  Sign up free
+                </Link>
+              </div>
             )}
           </div>
         </nav>

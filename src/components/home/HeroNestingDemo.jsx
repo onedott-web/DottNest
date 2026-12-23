@@ -127,7 +127,19 @@ export default function HeroNestingDemo({ children }) {
     <section ref={root} aria-labelledby="home-hero-heading" className={`${styles.hero} dn-cutting-hero relative overflow-hidden border-b border-[var(--dn-border)] bg-[var(--dn-bg)] text-[var(--dn-text)]`}>
       <div className={`${styles.layout} dn-wrap grid items-center gap-9`}>
         {children}
-        <figure className={`${styles.figure} m-0 min-w-0`} data-sheet-depth>
+        <figure
+          className={`${styles.figure} m-0 min-w-0 rounded-3xl border border-[#E5E7EB] bg-white/95 p-3 shadow-[0_24px_60px_-18px_rgba(16,18,23,0.12)] sm:p-4`}
+          data-sheet-depth
+        >
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-2.5 px-1">
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#101217]">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              True-Shape NFP
+            </span>
+            <span className="font-mono text-[11px] font-medium text-[#6B7280]">
+              600 × 400 mm · 0 Collisions
+            </span>
+          </div>
           <div data-sheet-zoom>
             <svg viewBox="20 8 638 468" preserveAspectRatio="xMinYMid meet" className="block h-auto w-full overflow-visible" role="img" aria-labelledby={`${uid}-title ${uid}-desc`}>
               <title id={`${uid}-title`}>Every part finds its place.</title>

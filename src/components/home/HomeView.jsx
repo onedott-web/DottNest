@@ -7,6 +7,7 @@ import {
   Layers,
   Lock,
   Mail,
+  PlayCircle,
   Sparkles,
 } from "lucide-react";
 import { BRAND, getCanonicalUrl } from "@/config/brand";
@@ -14,6 +15,7 @@ import { PublicFooter, PublicHeader } from "@/components/shared/PublicChrome";
 import HeroNestingDemo from "./HeroNestingDemo";
 import heroStyles from "./HeroNestingDemo.module.css";
 import InteractiveWorkflow from "./InteractiveWorkflow";
+import HomeTutorialSection from "./HomeTutorialSection";
 import UseCasesShowcase from "./UseCasesShowcase";
 import FormatExplorer from "./FormatExplorer";
 import FaqAccordion from "./FaqAccordion";
@@ -190,11 +192,11 @@ export default function Home() {
             href={BRAND.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2.5 text-sm text-[var(--dn-text-secondary)] transition-opacity hover:opacity-70"
+            className="inline-flex items-center gap-2.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-medium text-[#101217] shadow-xs transition hover:-translate-y-0.5 hover:border-[#101217]/30"
             data-hero-enter
           >
             <span>A product by</span>
-            <Image src="/onedott-logo.png" alt="OneDott" width={82} height={24} className="h-auto w-[82px]" />
+            <Image src="/onedott-logo.png" alt="OneDott" width={72} height={20} className="h-auto w-[72px]" />
           </a>
 
           <h1
@@ -211,26 +213,35 @@ export default function Home() {
             and export cutting-ready layouts directly from your browser.
           </p>
 
-          <div className={`${heroStyles.actions} flex flex-wrap gap-3`} data-hero-enter>
+          <div className={`${heroStyles.actions} flex flex-wrap items-center gap-3`} data-hero-enter>
             <Link
               href="/workspace"
-              className="group inline-flex min-h-12 items-center justify-center gap-4 rounded-md bg-[var(--dn-accent)] px-5 text-sm font-semibold text-[var(--dn-text)] transition-colors hover:bg-[var(--dn-accent-hover)] motion-reduce:transition-none"
+              className="group inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-[#FB6107] px-6 text-sm font-bold !text-white shadow-[0_10px_25px_-5px_rgba(251,97,7,0.35)] transition hover:-translate-y-0.5 hover:bg-[#e55604] motion-reduce:transition-none"
             >
               Start nesting <ArrowRight size={16} className="transition-transform group-hover:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none" />
             </Link>
             <a
-              href="#workflow"
-              className="inline-flex min-h-12 items-center justify-center rounded-md border border-[var(--dn-border)] px-5 text-sm font-medium transition-colors hover:border-[var(--dn-text-secondary)] hover:bg-[var(--dn-subtle)] motion-reduce:transition-none"
+              href="#tutorial"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-5 text-sm font-semibold !text-[#101217] shadow-xs transition hover:-translate-y-0.5 hover:border-[#5271FF]/40 hover:!text-[#5271FF] motion-reduce:transition-none"
             >
-              See how it works
+              <PlayCircle size={16} className="text-[#5271FF]" /> Watch tutorial
             </a>
           </div>
 
-          <p className={`${heroStyles.benefits} flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--dn-text-muted)] sm:text-xs`} data-hero-enter>
-            <span>Free to use</span><span aria-hidden="true">·</span>
-            <span>Browser-based</span><span aria-hidden="true">·</span>
-            <span>SVG &amp; DXF support</span>
-          </p>
+          <div className={`${heroStyles.benefits} flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-[#20242C]/70`} data-hero-enter>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FB6107]" />
+              Free to use
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" />
+              Browser-local
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#101217]/40" />
+              SVG &amp; ASCII DXF
+            </span>
+          </div>
         </div>
       </HeroNestingDemo>
       {/* 2. Features & Editorial Pillars — Architectural Bento Grid */}
@@ -600,6 +611,9 @@ export default function Home() {
           <InteractiveWorkflow />
         </div>
       </section>
+
+      {/* Video Walkthrough */}
+      <HomeTutorialSection />
 
       {/* 5. Audience Gallery — Pure White */}
       <section className="border-b border-[#E5E7EB] bg-white py-20">

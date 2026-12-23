@@ -1432,3 +1432,81 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* === Pro Dashboard Polish: Hairline Geometry, Filters, Pagination & Tabular Numbers === */
+.dn-admin-topbar {
+  background: rgba(250, 250, 248, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.dn-admin-health {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #101217;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.dn-admin-health svg {
+  color: #10b981;
+}
+
+.dn-admin-kpi,
+.dn-admin-card {
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(16, 18, 23, 0.04);
+}
+
+.dn-admin-kpi-val,
+.dn-admin-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-admin-filters,
+.dn-admin-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.dn-admin-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 0.82rem;
+  color: #4b5563;
+}
+
+.dn-admin-pagination button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #101217;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.dn-admin-pagination button:hover:not(:disabled) {
+  border-color: rgba(16, 18, 23, 0.3);
+  background: #fafaf8;
+}
+
+.dn-admin-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dn-dot-carbon {
+  background: #101217;
+}

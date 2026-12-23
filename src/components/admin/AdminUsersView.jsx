@@ -97,112 +97,143 @@ export default function AdminUsersView() {
   }
 
   return (
-    <>
-      <div className="dn-admin-head">
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1>Users</h1>
-          <p>Inspect user usage, login history, and account status. Click any user to view full activity logs.</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#101217] sm:text-3xl">Users &amp; Usage</h1>
+          <p className="mt-1 text-sm text-[#4B5563]">
+            Inspect user usage, login history, and account status.
+          </p>
         </div>
-        <button type="button" className="dn-admin-btn" onClick={() => loadUsers(pagination.page)} disabled={loading}>
-          <RefreshCw size={15} /> Refresh
+        <button
+          type="button"
+          onClick={() => loadUsers(pagination.page)}
+          disabled={loading}
+          className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-bold !text-[#101217] shadow-xs transition hover:border-[#101217]/30 disabled:opacity-60"
+        >
+          <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
         </button>
       </div>
 
-      {error ? <div className="dn-admin-pill dn-pill-danger">{error}</div> : null}
+      {error ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+          {error}
+        </div>
+      ) : null}
 
-      <section className="dn-admin-card">
-        <div className="dn-admin-toolbar">
-          <div style={{ position: "relative", flex: "1 1 240px" }}>
-            <Search
-              size={15}
-              style={{ position: "absolute", left: 11, top: 11, color: "#696259", pointerEvents: "none" }}
-            />
+      {/* Main Card */}
+      <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xs">
+        {/* Filters */}
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:px-5">
+          <div className="relative flex-1">
+            <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]" />
             <input
               type="search"
-              className="dn-admin-input"
-              style={{ width: "100%", paddingLeft: 34 }}
               placeholder="Search name or email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-[#FAFAF8] pl-9 pr-3.5 text-sm text-[#101217] outline-none transition focus:border-[#FB6107] focus:bg-white focus:ring-2 focus:ring-[#FB6107]/15"
             />
           </div>
-          <select className="dn-admin-select" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
-            <option value="">All roles</option>
-            <option value="OWNER">OWNER</option>
-            <option value="ADMIN">ADMIN</option>
-            <option value="USER">USER</option>
-          </select>
-          <select className="dn-admin-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="">All statuses</option>
-            <option value="ACTIVE">ACTIVE</option>
-            <option value="SUSPENDED">SUSPENDED</option>
-          </select>
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="h-9 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#101217] outline-none focus:border-[#FB6107]"
+            >
+              <option value="">All roles</option>
+              <option value="OWNER">OWNER</option>
+              <option value="ADMIN">ADMIN</option>
+              <option value="USER">USER</option>
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-9 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#101217] outline-none focus:border-[#FB6107]"
+            >
+              <option value="">All statuses</option>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="SUSPENDED">SUSPENDED</option>
+            </select>
+          </div>
         </div>
 
-        <div className="dn-admin-table-wrap">
-          <table className="dn-admin-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Role</th>
-                <th>Usage</th>
-                <th>Status</th>
-                <th>Last Sign-In</th>
-                <th>Details</th>
+        {/* Full-Bleed Table */}
+        <div className="overflow-x-auto border-t border-[#E5E7EB]">
+          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <thead className="bg-[#FAFAF8]">
+              <tr className="border-b border-[#E5E7EB] font-mono text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+                <th className="py-2.5 pl-5 pr-4">User</th>
+                <th className="px-4 py-2.5">Role</th>
+                <th className="px-4 py-2.5">Usage</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5">Last Sign-In</th>
+                <th className="py-2.5 pl-4 pr-5 text-right">Details</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#F3F4F6] tabular-nums">
               {users.map((u) => (
-                <tr key={u.id}>
-                  <td>
-                    <div className="dn-user-cell">
-                      <span className="dn-admin-avatar" aria-hidden="true">
+                <tr key={u.id} className="transition hover:bg-[#FAFAF8]/70">
+                  <td className="py-3 pl-5 pr-4">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#101217] font-mono text-[11px] font-bold text-white"
+                        aria-hidden="true"
+                      >
                         {getUserInitials(u.fullName, u.email)}
                       </span>
-                      <div>
-                        <Link href={`/admin/users/${u.id}`} className="dn-user-link">
+                      <div className="min-w-0">
+                        <Link
+                          href={`/admin/users/${u.id}`}
+                          className="text-xs font-bold !text-[#101217] hover:!text-[#FB6107]"
+                        >
                           {u.fullName || "—"}
                         </Link>
-                        <div style={{ fontSize: "0.82rem", color: "#696259" }}>
+                        <div className="truncate text-[11px] text-[#6B7280]">
                           {u.email} · {u.authProvider}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td>
-                    <span className="dn-admin-pill dn-pill-muted">{u.role}</span>
+                  <td className="px-4 py-3 font-mono text-xs font-semibold text-[#101217]">{u.role}</td>
+                  <td className="px-4 py-3">
+                    <div className="text-xs font-bold text-[#101217]">{formatDuration(u.totalActiveSeconds)}</div>
+                    <div className="text-[11px] text-[#6B7280]">{u.totalSessions || 0} sessions</div>
                   </td>
-                  <td>
-                    <strong>{formatDuration(u.totalActiveSeconds)}</strong>
-                    <div style={{ fontSize: "0.78rem", color: "#696259" }}>{u.totalSessions || 0} sessions</div>
-                  </td>
-                  <td>
+                  <td className="px-4 py-3">
                     <select
-                      className="dn-admin-select"
                       value={u.status}
                       disabled={savingId === u.id}
                       onChange={(e) => updateUserStatus(u.id, e.target.value)}
+                      className={`h-7 rounded-md border px-2 font-mono text-[11px] font-bold outline-none ${
+                        u.status === "ACTIVE"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-red-200 bg-red-50 text-red-700"
+                      }`}
                     >
                       <option value="ACTIVE">ACTIVE</option>
                       <option value="SUSPENDED">SUSPENDED</option>
                     </select>
                   </td>
-                  <td>{u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleString() : "—"}</td>
-                  <td>
+                  <td className="px-4 py-3 text-xs text-[#4B5563]">
+                    {u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleString() : "—"}
+                  </td>
+                  <td className="py-3 pl-4 pr-5 text-right">
                     <Link
                       href={`/admin/users/${u.id}`}
-                      className="dn-admin-btn dn-admin-icon-btn"
                       aria-label={`View logs for ${u.fullName || u.email}`}
                       title="View user logs"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E5E7EB] bg-white !text-[#101217] transition hover:border-[#FB6107] hover:!text-[#FB6107]"
                     >
-                      <Eye size={17} aria-hidden="true" />
+                      <Eye size={14} aria-hidden="true" />
                     </Link>
                   </td>
                 </tr>
               ))}
               {!loading && !users.length ? (
                 <tr>
-                  <td colSpan={6} style={{ color: "#696259" }}>
+                  <td colSpan={6} className="py-8 text-center text-sm text-[#6B7280]">
                     No matching users found.
                   </td>
                 </tr>
@@ -211,30 +242,32 @@ export default function AdminUsersView() {
           </table>
         </div>
 
-        <div className="dn-admin-pagination">
-          <span>
-            Page {pagination.page} of {pagination.totalPages} ({pagination.total} users)
+        {/* Pagination */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] bg-[#FAFAF8] px-5 py-3 text-xs text-[#4B5563]">
+          <span className="font-medium tabular-nums">
+            Page <strong className="text-[#101217]">{pagination.page}</strong> of{" "}
+            <strong className="text-[#101217]">{pagination.totalPages}</strong> ({pagination.total} users)
           </span>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              className="dn-admin-btn"
               disabled={!pagination.hasPrev}
               onClick={() => loadUsers(pagination.page - 1)}
+              className="inline-flex h-7 cursor-pointer items-center rounded-md border border-[#E5E7EB] bg-white px-3 font-semibold !text-[#101217] transition hover:border-[#101217]/30 disabled:cursor-not-allowed disabled:opacity-45"
             >
               Previous
             </button>
             <button
               type="button"
-              className="dn-admin-btn"
               disabled={!pagination.hasNext}
               onClick={() => loadUsers(pagination.page + 1)}
+              className="inline-flex h-7 cursor-pointer items-center rounded-md border border-[#E5E7EB] bg-white px-3 font-semibold !text-[#101217] transition hover:border-[#101217]/30 disabled:cursor-not-allowed disabled:opacity-45"
             >
               Next
             </button>
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

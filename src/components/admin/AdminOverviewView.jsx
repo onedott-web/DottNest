@@ -166,62 +166,73 @@ export default function AdminOverviewView() {
       </section>
 
       {/* Recent Login & Logout Activity */}
-      <section className="rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-extrabold text-[#101217]">Recent Login &amp; Logout Activity</h2>
+      <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#101217]">
+            Recent Login &amp; Logout Activity
+          </h2>
           <Link
             href="/admin/logs"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FAFAF8] px-4 text-xs font-bold !text-[#101217] transition hover:border-[#101217]/30"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAF8] px-3 text-xs font-bold !text-[#101217] transition hover:border-[#101217]/30"
           >
-            All logs <ArrowRight size={14} />
+            All logs <ArrowRight size={13} />
           </Link>
         </div>
-        <div className="dn-admin-table-wrap">
-          <table className="dn-admin-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Event</th>
-                <th>Provider</th>
-                <th>Timestamp</th>
+        <div className="overflow-x-auto border-t border-[#E5E7EB]">
+          <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+            <thead className="bg-[#FAFAF8]">
+              <tr className="border-b border-[#E5E7EB] font-mono text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+                <th className="py-2.5 pl-5 pr-4">User</th>
+                <th className="px-4 py-2.5">Event</th>
+                <th className="px-4 py-2.5">Provider</th>
+                <th className="py-2.5 pl-4 pr-5 text-right">Timestamp</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#F3F4F6] tabular-nums">
               {(data?.recentActivity || []).map((log) => (
-                <tr key={log.id}>
-                  <td>
-                    <div className="dn-user-cell">
-                      <span className="dn-admin-avatar" aria-hidden="true">
+                <tr key={log.id} className="transition hover:bg-[#FAFAF8]/70">
+                  <td className="py-3 pl-5 pr-4">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#101217] font-mono text-[11px] font-bold text-white"
+                        aria-hidden="true"
+                      >
                         {getUserInitials(log.user?.fullName, log.user?.email)}
                       </span>
-                      <div>
-                        <Link href={`/admin/users/${log.user?.id}`} className="dn-user-link">
+                      <div className="min-w-0">
+                        <Link
+                          href={`/admin/users/${log.user?.id}`}
+                          className="text-xs font-bold !text-[#101217] hover:!text-[#FB6107]"
+                        >
                           {log.user?.fullName || log.user?.email || "User"}
                         </Link>
-                        <div className="text-xs text-[#4B5563]">{log.user?.email}</div>
+                        <div className="truncate text-[11px] text-[#6B7280]">{log.user?.email}</div>
                       </div>
                     </div>
                   </td>
-                  <td>
-                    <span
-                      className={`dn-admin-pill ${
-                        log.event === "LOGIN"
-                          ? "dn-pill-active"
-                          : log.event === "LOGOUT"
-                            ? "dn-pill-muted"
-                            : "dn-pill-warn"
-                      }`}
-                    >
+                  <td className="px-4 py-3">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#101217]">
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          log.event === "LOGIN"
+                            ? "bg-emerald-500"
+                            : log.event === "LOGOUT"
+                              ? "bg-[#9CA3AF]"
+                              : "bg-[#FB6107]"
+                        }`}
+                      />
                       {log.event}
                     </span>
                   </td>
-                  <td>{log.provider || "email"}</td>
-                  <td>{new Date(log.createdAt).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-xs text-[#4B5563]">{log.provider || "email"}</td>
+                  <td className="py-3 pl-4 pr-5 text-right text-xs text-[#4B5563]">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </td>
                 </tr>
               ))}
               {!loading && !(data?.recentActivity || []).length ? (
                 <tr>
-                  <td colSpan={4} className="text-[#4B5563]">
+                  <td colSpan={4} className="py-8 text-center text-sm text-[#6B7280]">
                     No login or logout events recorded yet.
                   </td>
                 </tr>
@@ -232,58 +243,69 @@ export default function AdminOverviewView() {
       </section>
 
       {/* Recent Signups */}
-      <section className="rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-extrabold text-[#101217]">Recent Signups</h2>
+      <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#101217]">Recent Signups</h2>
           <Link
             href="/admin/users"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FAFAF8] px-4 text-xs font-bold !text-[#101217] transition hover:border-[#101217]/30"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAF8] px-3 text-xs font-bold !text-[#101217] transition hover:border-[#101217]/30"
           >
-            Manage users <ArrowRight size={14} />
+            Manage users <ArrowRight size={13} />
           </Link>
         </div>
-        <div className="dn-admin-table-wrap">
-          <table className="dn-admin-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Provider</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Joined</th>
+        <div className="overflow-x-auto border-t border-[#E5E7EB]">
+          <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+            <thead className="bg-[#FAFAF8]">
+              <tr className="border-b border-[#E5E7EB] font-mono text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+                <th className="py-2.5 pl-5 pr-4">User</th>
+                <th className="px-4 py-2.5">Provider</th>
+                <th className="px-4 py-2.5">Role</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="py-2.5 pl-4 pr-5 text-right">Joined</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#F3F4F6] tabular-nums">
               {(data?.recentUsers || []).map((u) => (
-                <tr key={u.id}>
-                  <td>
-                    <div className="dn-user-cell">
-                      <span className="dn-admin-avatar" aria-hidden="true">
+                <tr key={u.id} className="transition hover:bg-[#FAFAF8]/70">
+                  <td className="py-3 pl-5 pr-4">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#101217] font-mono text-[11px] font-bold text-white"
+                        aria-hidden="true"
+                      >
                         {getUserInitials(u.fullName, u.email)}
                       </span>
-                      <div>
-                        <Link href={`/admin/users/${u.id}`} className="dn-user-link">
+                      <div className="min-w-0">
+                        <Link
+                          href={`/admin/users/${u.id}`}
+                          className="text-xs font-bold !text-[#101217] hover:!text-[#FB6107]"
+                        >
                           {u.fullName || "—"}
                         </Link>
-                        <div className="text-xs text-[#4B5563]">{u.email}</div>
+                        <div className="truncate text-[11px] text-[#6B7280]">{u.email}</div>
                       </div>
                     </div>
                   </td>
-                  <td>{u.authProvider}</td>
-                  <td>
-                    <span className="dn-admin-pill dn-pill-muted">{u.role}</span>
-                  </td>
-                  <td>
-                    <span className={`dn-admin-pill ${u.status === "ACTIVE" ? "dn-pill-active" : "dn-pill-danger"}`}>
+                  <td className="px-4 py-3 text-xs text-[#4B5563]">{u.authProvider}</td>
+                  <td className="px-4 py-3 font-mono text-xs font-semibold text-[#101217]">{u.role}</td>
+                  <td className="px-4 py-3">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#101217]">
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          u.status === "ACTIVE" ? "bg-emerald-500" : "bg-red-500"
+                        }`}
+                      />
                       {u.status}
                     </span>
                   </td>
-                  <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+                  <td className="py-3 pl-4 pr-5 text-right text-xs text-[#4B5563]">
+                    {new Date(u.createdAt).toLocaleDateString()}
+                  </td>
                 </tr>
               ))}
               {!loading && !(data?.recentUsers || []).length ? (
                 <tr>
-                  <td colSpan={5} className="text-[#4B5563]">
+                  <td colSpan={5} className="py-8 text-center text-sm text-[#6B7280]">
                     No user profiles synced yet.
                   </td>
                 </tr>

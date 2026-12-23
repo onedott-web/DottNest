@@ -23,7 +23,9 @@ import {
   Layers,
   Loader2,
   Lock,
+  MessageSquarePlus,
   Monitor,
+  PlayCircle,
   Redo2,
   RotateCcw,
   Save,
@@ -41,6 +43,8 @@ import {
 } from "lucide-react";
 import SettingTooltip from "./SettingTooltip";
 import NumericField from "./NumericField";
+import TutorialModal from "./TutorialModal";
+import FeedbackModal from "@/components/shared/FeedbackModal";
 import {
   computeSettingsHash,
   createProject,
@@ -499,6 +503,9 @@ export default function Workspace({ userId = "", userEmail = "", userName = "", 
   const [exportSelectedSheets, setExportSelectedSheets] = useState([0]);
   const [exportIncludeRef, setExportIncludeRef] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [firstNestPromptOpen, setFirstNestPromptOpen] = useState(false);
   const [activePanel, setActivePanel] = useState("parts"); // "parts" | "settings" | "keepout"
   const [collisionDismissed, setCollisionDismissed] = useState(false);
   const [bulkQty, setBulkQty] = useState("");
@@ -519,6 +526,43 @@ export default function Workspace({ userId = "", userEmail = "", userName = "", 
     resultRef.current = result;
     historyRef.current = history;
   }, [project, result, history]);
+
+  useEffect(() => {
+    let timer = null;
+    try {
+      if (window.localStorage.getItem("dottnest.tutorial.seen.v1") !== "1") {
+        timer = window.setTimeout(() => {
+          setTutorialOpen(true);
+        }, 2500);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
+  }, []);
+
+  const closeTutorial = useCallback(() => {
+    setTutorialOpen(false);
+    try {
+      window.localStorage.setItem("dottnest.tutorial.seen.v1", "1");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!result?.placements?.length || busy) return;
+    try {
+      if (window.localStorage.getItem("dottnest.firstNestFeedback.seen.v1") !== "1") {
+        window.localStorage.setItem("dottnest.firstNestFeedback.seen.v1", "1");
+        setFirstNestPromptOpen(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [result?.placements?.length, busy]);
 
   const dismissToast = useCallback((id) => {
     const timer = toastTimersRef.current.get(id);
@@ -1874,6 +1918,24 @@ export default function Workspace({ userId = "", userEmail = "", userName = "", 
             )}
           </button>
           <div className="phase2-rail-spacer" />
+          <button
+            className="phase2-rail-btn phase2-rail-btn-tutorial"
+            onClick={() => setTutorialOpen(true)}
+            title="Watch workspace tutorial"
+            aria-label="Watch workspace tutorial"
+          >
+            <PlayCircle size={18} />
+            <span>Tutorial</span>
+          </button>
+          <button
+            className="phase2-rail-btn phase2-rail-btn-feedback"
+            onClick={() => setFeedbackOpen(true)}
+            title="Send feedback"
+            aria-label="Send feedback"
+          >
+            <MessageSquarePlus size={18} />
+            <span>Feedback</span>
+          </button>
           <button
             className="phase2-rail-btn"
             onClick={() => setShortcutsOpen(true)}
@@ -3536,6 +3598,60 @@ export default function Workspace({ userId = "", userEmail = "", userName = "", 
               <span>Nudge selected 1 mm / 10 mm</span><span className="phase2-kbd">Arrows / Shift + Arrows</span>
               <span>Toggle this help</span><span className="phase2-kbd">?</span>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Tutorial Video Modal */}
+      <TutorialModal open={tutorialOpen} onClose={closeTutorial} />
+
+      {/* Feedback Modal */}
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} pagePath="/workspace" />
+
+      {/* Post-First-Nesting Feedback Prompt */}
+      {firstNestPromptOpen && (
+        <div
+          className="fixed bottom-5 right-5 z-[1300] w-[min(360px,calc(100vw-32px))] rounded-3xl border border-[#101217] bg-[#101217] p-5 text-white shadow-[0_24px_60px_-15px_rgba(16,18,23,0.45)]"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#C6F36B]" />
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#C6F36B]">
+                First Nest Complete
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFirstNestPromptOpen(false)}
+              aria-label="Dismiss"
+              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20"
+            >
+              <X size={13} />
+            </button>
+          </div>
+          <p className="mt-2 text-sm font-bold text-white">How did your first nesting go?</p>
+          <p className="mt-1 text-xs leading-relaxed text-white/75">
+            Share quick feedback or report any SVG/DXF issue so we can keep improving DottNest.
+          </p>
+          <div className="mt-4 flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setFirstNestPromptOpen(false);
+                setFeedbackOpen(true);
+              }}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#FB6107] px-4 text-xs font-bold !text-white transition hover:bg-[#e55604]"
+            >
+              <MessageSquarePlus size={14} /> Give feedback
+            </button>
+            <button
+              type="button"
+              onClick={() => setFirstNestPromptOpen(false)}
+              className="inline-flex h-9 cursor-pointer items-center rounded-full border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-white/85 transition hover:bg-white/15"
+            >
+              Maybe later
+            </button>
           </div>
         </div>
       )}

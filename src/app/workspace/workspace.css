@@ -2814,7 +2814,7 @@
 }
 @media (min-width: 1024px) {
   .phase2-workspace-rail {
-    grid-template-columns: 70px minmax(340px, var(--left-sidebar-w, 360px)) 5px minmax(360px, 1fr);
+    grid-template-columns: 70px minmax(190px, var(--left-sidebar-w, 260px)) 5px minmax(360px, 1fr);
   }
 }
 .phase2-parts-panel {
@@ -3042,4 +3042,25 @@
 
 .phase2-import:disabled * {
   color: #101217 !important;
+}
+
+.phase2-rail-btn-tutorial {
+  color: #5271ff !important;
+  background: rgba(82, 113, 255, 0.08);
+  border-color: rgba(82, 113, 255, 0.22);
+}
+
+.phase2-rail-btn-tutorial:hover {
+  background: rgba(82, 113, 255, 0.14);
+}
+
+.phase2-rail-btn-feedback {
+  color: #fb6107 !important;
+  background: rgba(251, 97, 7, 0.1);
+  border-color: rgba(251, 97, 7, 0.3);
+  font-weight: 700;
+}
+
+.phase2-rail-btn-feedback:hover {
+  background: rgba(251, 97, 7, 0.16);
 }
