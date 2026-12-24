@@ -5,6 +5,7 @@ import "./workspace/workspace.css";
 import { BRAND } from "../config/brand.js";
 import { ScrollManager } from "../components/shared/ScrollManager";
 import { GA_MEASUREMENT_ID, GoogleAnalyticsTracker } from "../components/shared/GoogleAnalytics";
+import { AdSenseScript } from "../components/shared/AdSenseScript";
 
 const homeTitle = "DottNest — Free Laser Cutting Nesting Software";
 const homeDescription =
@@ -123,15 +124,11 @@ export default function RootLayout({ children }) {
             `,
           }}
         />
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5162289536932866"
-          crossOrigin="anonymous"
-        />
       </head>
       <body>
         <ScrollManager />
         <GoogleAnalyticsTracker />
+        <AdSenseScript />
         {children}
       </body>
     </html>

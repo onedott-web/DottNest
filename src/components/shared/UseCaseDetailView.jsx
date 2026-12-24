@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import AdBanner from "@/components/shared/AdBanner";
 
 export default function UseCaseDetailView({
   accent = "#FB6107",
@@ -95,6 +96,11 @@ export default function UseCaseDetailView({
           </div>
         </div>
       ) : null}
+
+      <AdBanner
+        slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_USECASES}
+        label="Use Case Detail"
+      />
 
       {/* Improved Bottom CTA */}
       <div className="relative overflow-hidden rounded-3xl bg-[#FB6107] p-7 text-white shadow-[0_24px_60px_-15px_rgba(251,97,7,0.35)] sm:p-10">

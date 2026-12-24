@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { BRAND, getCanonicalUrl } from "@/config/brand";
 import { PublicFooter, PublicHeader } from "@/components/shared/PublicChrome";
+import AdBanner from "@/components/shared/AdBanner";
 import HeroNestingDemo from "./HeroNestingDemo";
 import heroStyles from "./HeroNestingDemo.module.css";
 import InteractiveWorkflow from "./InteractiveWorkflow";
@@ -244,6 +245,12 @@ export default function Home() {
           </div>
         </div>
       </HeroNestingDemo>
+      <div className="dn-wrap">
+        <AdBanner
+          slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_HERO}
+          label="Home — Below Hero"
+        />
+      </div>
       {/* 2. Features & Editorial Pillars — Architectural Bento Grid */}
       <section id="features" className="border-b border-[#E5E7EB] bg-white py-20 sm:py-24">
         <div className="dn-wrap">
@@ -740,6 +747,13 @@ export default function Home() {
           <FormatExplorer />
         </div>
       </section>
+
+      <div className="dn-wrap">
+        <AdBanner
+          slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME}
+          label="Home — Mid Content"
+        />
+      </div>
 
       {/* 8. Built by OneDott — Modern Brand & Official Contact */}
       <section className="border-b border-[#E5E7EB] bg-white py-16 sm:py-20">

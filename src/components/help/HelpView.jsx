@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Check, Link2, Mail, Search, X } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { PublicFooter, PublicHeader } from "@/components/shared/PublicChrome";
+import AdBanner from "@/components/shared/AdBanner";
 
 const SECTIONS = [
   {
@@ -624,6 +625,13 @@ export default function Help() {
           ))}
         </div>
       </section>
+
+      <div className="dn-wrap">
+        <AdBanner
+          slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HELP}
+          label="Help Center"
+        />
+      </div>
 
       {/* 4. Dedicated OneDott Support Band */}
       <section className="relative overflow-hidden bg-[#FB6107] py-16 text-white sm:py-20">

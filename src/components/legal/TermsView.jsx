@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, FileText } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { PublicFooter, PublicHeader } from "@/components/shared/PublicChrome";
+import AdBanner from "@/components/shared/AdBanner";
 
 const SECTIONS = [
   { id: "acceptance", num: "01", title: "Acceptance & Eligibility" },
@@ -213,6 +214,12 @@ export default function TermsView() {
                 Open workspace <ArrowRight size={14} />
               </Link>
             </div>
+          </div>
+          <div className="mt-8">
+            <AdBanner
+              slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_LEGAL}
+              label="Terms of Service"
+            />
           </div>
         </div>
       </section>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { PublicFooter, PublicHeader } from "@/components/shared/PublicChrome";
+import AdBanner from "@/components/shared/AdBanner";
 
 const SECTIONS = [
   { id: "local-geometry", num: "01", title: "Local-First Geometry Processing" },
@@ -231,6 +232,12 @@ export default function PrivacyView() {
                 Open workspace <ArrowRight size={14} />
               </Link>
             </div>
+          </div>
+          <div className="mt-8">
+            <AdBanner
+              slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_LEGAL}
+              label="Privacy Policy"
+            />
           </div>
         </div>
       </section>

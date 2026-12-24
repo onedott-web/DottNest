@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { getPageMetadata } from "@/config/brand";
 import MarketingPageShell from "@/components/shared/MarketingPageShell";
+import AdBanner from "@/components/shared/AdBanner";
 
 export const metadata = getPageMetadata({
   title: "Use Cases — DottNest",
@@ -113,6 +114,12 @@ export default function UseCasesPage() {
             </div>
           </Link>
         ))}
+      </div>
+      <div className="dn-wrap mt-4">
+        <AdBanner
+          slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_USECASES}
+          label="Use Cases Hub"
+        />
       </div>
     </MarketingPageShell>
   );
