@@ -4,6 +4,7 @@ import "./marketing.css";
 import "./workspace/workspace.css";
 import { BRAND } from "../config/brand.js";
 import { ScrollManager } from "../components/shared/ScrollManager";
+import { GA_MEASUREMENT_ID, GoogleAnalyticsTracker } from "../components/shared/GoogleAnalytics";
 
 const homeTitle = "DottNest — Free Laser Cutting Nesting Software";
 const homeDescription =
@@ -106,12 +107,31 @@ export default function RootLayout({ children }) {
       <head>
         <script
           async
+          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+        />
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-N89C29NS"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', '${GA_MEASUREMENT_ID}');
+            `,
+          }}
+        />
+        <script
+          async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5162289536932866"
           crossOrigin="anonymous"
         />
       </head>
       <body>
         <ScrollManager />
+        <GoogleAnalyticsTracker />
         {children}
       </body>
     </html>
